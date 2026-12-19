@@ -2,6 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mi_plata/features/auth/application/auth_providers.dart';
+import 'package:mi_plata/features/auth/presentation/codigo_screen.dart';
+import 'package:mi_plata/features/auth/presentation/entrar_screen.dart';
 import 'package:mi_plata/features/inicio/presentation/inicio_screen.dart';
 import 'package:mi_plata/features/metas/presentation/metas_screen.dart';
 import 'package:mi_plata/features/mi_app/presentation/mi_app_screen.dart';
@@ -9,10 +12,26 @@ import 'package:mi_plata/features/movimientos/presentation/movimientos_screen.da
 
 /// Named routes of the app.
 abstract final class AppRoutes {
+  /// Ingreso del correo.
+  static const String entrar = '/entrar';
+
+  /// Ingreso del código de 6 dígitos.
+  static const String codigo = '/codigo';
+
+  /// Pestaña de resumen.
   static const String inicio = '/inicio';
+
+  /// Pestaña de movimientos.
   static const String movimientos = '/movimientos';
+
+  /// Pestaña de metas.
   static const String metas = '/metas';
+
+  /// Pestaña de ajustes.
   static const String miApp = '/mi-app';
+
+  /// Rutas a las que se entra sin sesión.
+  static const Set<String> sinSesion = {entrar, codigo};
 }
 
 /// Application router.
@@ -20,9 +39,43 @@ abstract final class AppRoutes {
 /// It is exposed as a provider so a single [GoRouter] instance is reused across
 /// rebuilds.
 final routerProvider = Provider<GoRouter>((ref) {
+  // Se refresca el router cada vez que cambia la sesión.
+  final refresh = ValueNotifier<int>(0);
+  ref
+    ..onDispose(refresh.dispose)
+    ..listen(sessionProvider, (_, _) => refresh.value += 1);
+
   return GoRouter(
     initialLocation: AppRoutes.inicio,
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final isSignedIn = ref.read(sessionProvider).isSignedIn;
+      final goingToAuth = AppRoutes.sinSesion.contains(state.matchedLocation);
+
+      // Sin sesión solo se puede estar en "Entrar" o en "Código".
+      if (!isSignedIn && !goingToAuth) {
+        return AppRoutes.entrar;
+      }
+      // Con sesión no se puede volver a "Entrar" ni a "Código".
+      if (isSignedIn && goingToAuth) {
+        return AppRoutes.inicio;
+      }
+      return null;
+    },
     routes: [
+      GoRoute(
+        path: AppRoutes.entrar,
+        builder: (context, state) => const EntrarScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.codigo,
+        builder: (context, state) {
+          final email = state.extra;
+          return email is String
+              ? CodigoScreen(email: email)
+              : const EntrarScreen();
+        },
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) =>
             HomeShell(navigationShell: navigationShell),

@@ -2,14 +2,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mi_plata/app/theme/theme_providers.dart';
+import 'package:mi_plata/features/auth/application/auth_providers.dart';
 
-/// Settings screen. For now it only allows choosing the theme mode.
+/// Settings screen: theme mode and the account.
 class MiAppScreen extends ConsumerWidget {
   const new({super.key});
+
+  Future<void> _signOut(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Cerrar sesión'),
+        content: const Text('¿Seguro que quieres salir de tu cuenta?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Cerrar sesión'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed ?? false) {
+      await ref.read(authRepositoryProvider).signOut();
+    }
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
+    final session = ref.watch(sessionProvider);
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mi app')),
@@ -28,6 +54,18 @@ class MiAppScreen extends ConsumerWidget {
             onSelectionChanged: (selection) {
               ref.read(themeModeProvider.notifier).mode = selection.first;
             },
+          ),
+          const SizedBox(height: 32),
+          const Divider(),
+          const SizedBox(height: 16),
+          Text('Cuenta', style: Theme.of(context).textTheme.titleMedium),
+          const SizedBox(height: 8),
+          Text(session.email ?? ''),
+          const SizedBox(height: 16),
+          OutlinedButton.icon(
+            onPressed: () => _signOut(context, ref),
+            icon: const Icon(Icons.logout),
+            label: const Text('Cerrar sesión'),
           ),
         ],
       ),

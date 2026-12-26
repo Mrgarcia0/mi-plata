@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mi_plata/app/router.dart';
+import 'package:mi_plata/app/theme/app_shape.dart';
 import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/core/widgets/error_retry_view.dart';
 import 'package:mi_plata/features/categorias/application/categories_providers.dart';
@@ -67,49 +68,85 @@ class _MovementsList extends ConsumerWidget {
     final groups = groupTransactionsByDay(transactions, now: DateTime.now());
 
     return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        12,
+        AppSpacing.screen,
+        24,
+      ),
       children: [
         for (final group in groups) ...[
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
+            padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
             child: Text(
               group.label,
-              style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              style: Theme.of(context).textTheme.titleSmall,
             ),
           ),
-          for (final transaction in group.transactions)
-            Dismissible(
-              key: ValueKey(transaction.id),
-              direction: DismissDirection.endToStart,
-              background: Container(
-                alignment: Alignment.centerRight,
-                padding: const EdgeInsets.only(right: 24),
-                color: Theme.of(context).colorScheme.errorContainer,
-                child: Icon(
-                  Icons.delete_outline,
-                  color: Theme.of(context).colorScheme.onErrorContainer,
-                ),
-              ),
-              confirmDismiss: (_) async {
-                await _confirmDelete(context, ref, transaction);
-                // El borrado lo maneja la lista, no el Dismissible.
-                return false;
-              },
-              child: TransactionTile(
-                transaction: transaction,
-                accountName:
-                    accountNames[transaction.accountId] ?? 'Sin cuenta',
-                categoryName: transaction.categoryId == null
-                    ? 'Sin categoría'
-                    : categoryNames[transaction.categoryId] ?? 'Sin categoría',
-                onTap: () => context.push(AppRoutes.anotar, extra: transaction),
-                onLongPress: () =>
-                    unawaited(_confirmDelete(context, ref, transaction)),
-              ),
+          Card(
+            child: Column(
+              children: [
+                for (var i = 0; i < group.transactions.length; i++) ...[
+                  if (i > 0)
+                    const Divider(height: 1, indent: 16, endIndent: 16),
+                  _DismissibleRow(
+                    transaction: group.transactions[i],
+                    accountName:
+                        accountNames[group.transactions[i].accountId] ??
+                        'Sin cuenta',
+                    categoryName: group.transactions[i].categoryId == null
+                        ? 'Sin categoría'
+                        : categoryNames[group.transactions[i].categoryId] ??
+                              'Sin categoría',
+                  ),
+                ],
+              ],
             ),
+          ),
+          const SizedBox(height: 8),
         ],
       ],
+    );
+  }
+}
+
+class _DismissibleRow extends ConsumerWidget {
+  const new({
+    required this.transaction,
+    required this.accountName,
+    required this.categoryName,
+  });
+
+  final Transaction transaction;
+  final String accountName;
+  final String categoryName;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Dismissible(
+      key: ValueKey(transaction.id),
+      direction: DismissDirection.endToStart,
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: 24),
+        color: Theme.of(context).colorScheme.errorContainer,
+        child: Icon(
+          Icons.delete_outline,
+          color: Theme.of(context).colorScheme.onErrorContainer,
+        ),
+      ),
+      confirmDismiss: (_) async {
+        await _confirmDelete(context, ref, transaction);
+        // El borrado lo maneja la lista, no el Dismissible.
+        return false;
+      },
+      child: TransactionTile(
+        transaction: transaction,
+        accountName: accountName,
+        categoryName: categoryName,
+        onTap: () => context.push(AppRoutes.anotar, extra: transaction),
+        onLongPress: () => unawaited(_confirmDelete(context, ref, transaction)),
+      ),
     );
   }
 }

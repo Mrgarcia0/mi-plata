@@ -146,7 +146,6 @@ class _CodigoScreenState extends ConsumerState<CodigoScreen> {
                   labelText: 'Código',
                   hintText: '123456',
                   counterText: '',
-                  border: OutlineInputBorder(),
                 ),
                 maxLength: 6,
                 validator: AuthValidators.code,

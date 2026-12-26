@@ -3,11 +3,13 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:mi_plata/app/app.dart';
 import 'package:mi_plata/app/router.dart';
+import 'package:mi_plata/app/theme/theme_providers.dart';
 import 'package:mi_plata/core/config/config_providers.dart';
 import 'package:mi_plata/features/auth/application/auth_providers.dart';
 import 'package:mi_plata/features/auth/domain/auth_session_state.dart';
 
 import 'support/auth_test_support.dart';
+import 'support/theme_test_support.dart';
 
 void main() {
   const signedIn = AuthSessionState.signedIn(
@@ -24,6 +26,12 @@ void main() {
         overrides: [
           supabaseConfiguredProvider.overrideWithValue(true),
           authRepositoryProvider.overrideWithValue(auth.repository),
+          themePreferencesStorageProvider.overrideWithValue(
+            FakeThemePreferencesStorage(),
+          ),
+          themePreferencesRepositoryProvider.overrideWithValue(
+            FakeThemePreferencesRepository(),
+          ),
         ],
         child: const MiPlataApp(),
       ),

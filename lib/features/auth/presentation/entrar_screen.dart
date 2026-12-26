@@ -84,7 +84,6 @@ class _EntrarScreenState extends ConsumerState<EntrarScreen> {
                 decoration: const InputDecoration(
                   labelText: 'Correo',
                   hintText: 'tucorreo@ejemplo.com',
-                  border: OutlineInputBorder(),
                 ),
                 validator: AuthValidators.email,
                 onFieldSubmitted: (_) => _sendCode(),

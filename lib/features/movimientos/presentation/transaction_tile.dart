@@ -1,10 +1,16 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mi_plata/app/theme/app_shape.dart';
+import 'package:mi_plata/app/theme/app_tokens.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/core/utils/money.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 
 /// Fila de un movimiento, usada en Inicio y en Movimientos.
+///
+/// Muestra el nombre (o la categoría si no hay nombre), debajo la categoría y
+/// la cuenta, y a la derecha el monto: los ingresos en el color positivo con
+/// un "+" y los gastos con un "−".
 class TransactionTile extends StatelessWidget {
   const new({
     required this.transaction,
@@ -32,39 +38,63 @@ class TransactionTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
     final isExpense = transaction.direction == MovementDirection.gasto;
     final detail = transaction.merchant ?? transaction.note;
-    final subtitle = detail == null || detail.trim().isEmpty
-        ? '$categoryName · $accountName'
-        : '$categoryName · $accountName · $detail';
+    final hasDetail = detail != null && detail.trim().isNotEmpty;
+    final title = hasDetail ? detail.trim() : categoryName;
+    final subtitle = '$categoryName · $accountName';
     final amount = isExpense
         ? formatCop(-transaction.amount)
         : '+${formatCop(transaction.amount)}';
+    final amountColor = isExpense
+        ? tokens.colors.textPrimary
+        : tokens.colors.positive;
 
-    return ListTile(
-      leading: CircleAvatar(
-        backgroundColor: isExpense
-            ? colors.errorContainer
-            : colors.primaryContainer,
-        child: Icon(
-          isExpense ? Icons.arrow_upward : Icons.arrow_downward,
-          color: isExpense
-              ? colors.onErrorContainer
-              : colors.onPrimaryContainer,
-        ),
-      ),
-      title: Text(categoryName),
-      subtitle: Text(subtitle, maxLines: 1, overflow: TextOverflow.ellipsis),
-      trailing: Text(
-        amount,
-        style: Theme.of(context).textTheme.titleMedium?.copyWith(
-          color: isExpense ? colors.error : colors.primary,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
+    return InkWell(
       onTap: onTap,
       onLongPress: onLongPress,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: 12,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              amount,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+                color: amountColor,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

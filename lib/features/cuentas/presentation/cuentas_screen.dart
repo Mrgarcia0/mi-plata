@@ -1,0 +1,128 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'package:mi_plata/app/router.dart';
+import 'package:mi_plata/core/utils/money.dart';
+import 'package:mi_plata/core/widgets/error_retry_view.dart';
+import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
+import 'package:mi_plata/features/cuentas/domain/account.dart';
+
+/// Lista de cuentas con su saldo.
+class CuentasScreen extends ConsumerWidget {
+  const new({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final accountsAsync = ref.watch(accountsProvider);
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Mis cuentas'),
+        actions: [
+          IconButton(
+            tooltip: 'Nueva cuenta',
+            onPressed: () => context.push(AppRoutes.cuentaNueva),
+            icon: const Icon(Icons.add),
+          ),
+        ],
+      ),
+      body: accountsAsync.when(
+        loading: () => const Center(child: CircularProgressIndicator()),
+        error: (error, _) => ErrorRetryView(
+          error: error,
+          onRetry: () => ref.invalidate(accountsProvider),
+        ),
+        data: (accounts) {
+          if (accounts.isEmpty) {
+            return _EmptyAccounts(
+              onCreate: () => context.push(AppRoutes.cuentaNueva),
+            );
+          }
+          final balances = ref.watch(balanceByAccountProvider);
+          return ListView.separated(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            itemCount: accounts.length,
+            separatorBuilder: (context, index) => const Divider(height: 1),
+            itemBuilder: (context, index) {
+              final account = accounts[index];
+              return _AccountTile(
+                account: account,
+                balance: balances[account.id] ?? account.openingBalance,
+              );
+            },
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _AccountTile extends StatelessWidget {
+  const new({required this.account, required this.balance});
+
+  final Account account;
+  final int balance;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListTile(
+      leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet)),
+      title: Text(account.name),
+      subtitle: Text(_subtitle(account)),
+      trailing: Text(
+        formatCop(balance),
+        style: Theme.of(context).textTheme.titleMedium
+            ?.copyWith(fontWeight: FontWeight.w600),
+      ),
+      onTap: () => context.push(AppRoutes.cuentaEditar, extra: account),
+    );
+  }
+
+  String _subtitle(Account account) {
+    final parts = <String>[account.kind.label];
+    final institution = account.institution;
+    if (institution != null && institution.trim().isNotEmpty) {
+      parts.add(institution);
+    }
+    final last4 = account.last4;
+    if (last4 != null && last4.isNotEmpty) {
+      parts.add('•••• $last4');
+    }
+    if (account.archived) {
+      parts.add('Archivada');
+    }
+    return parts.join(' · ');
+  }
+}
+
+class _EmptyAccounts extends StatelessWidget {
+  const new({required this.onCreate});
+
+  final VoidCallback onCreate;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.account_balance_wallet_outlined, size: 56),
+            const SizedBox(height: 12),
+            const Text(
+              'Todavía no tienes cuentas.',
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 16),
+            FilledButton(
+              onPressed: onCreate,
+              child: const Text('Crear cuenta'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

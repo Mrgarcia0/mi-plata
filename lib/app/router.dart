@@ -5,9 +5,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/features/auth/application/auth_providers.dart';
 import 'package:mi_plata/features/auth/presentation/codigo_screen.dart';
 import 'package:mi_plata/features/auth/presentation/entrar_screen.dart';
+import 'package:mi_plata/features/cuentas/domain/account.dart';
+import 'package:mi_plata/features/cuentas/presentation/cuenta_form_screen.dart';
+import 'package:mi_plata/features/cuentas/presentation/cuentas_screen.dart';
 import 'package:mi_plata/features/inicio/presentation/inicio_screen.dart';
 import 'package:mi_plata/features/metas/presentation/metas_screen.dart';
 import 'package:mi_plata/features/mi_app/presentation/mi_app_screen.dart';
+import 'package:mi_plata/features/movimientos/domain/transaction.dart';
+import 'package:mi_plata/features/movimientos/presentation/anotar_screen.dart';
 import 'package:mi_plata/features/movimientos/presentation/movimientos_screen.dart';
 
 /// Named routes of the app.
@@ -29,6 +34,18 @@ abstract final class AppRoutes {
 
   /// Pestaña de ajustes.
   static const String miApp = '/mi-app';
+
+  /// Lista de cuentas.
+  static const String cuentas = '/cuentas';
+
+  /// Formulario para crear una cuenta.
+  static const String cuentaNueva = '/cuentas/nueva';
+
+  /// Formulario para editar una cuenta (recibe la cuenta en `extra`).
+  static const String cuentaEditar = '/cuentas/editar';
+
+  /// Registro rápido (recibe un movimiento en `extra` para editarlo).
+  static const String anotar = '/anotar';
 
   /// Rutas a las que se entra sin sesión.
   static const Set<String> sinSesion = {entrar, codigo};
@@ -113,6 +130,32 @@ final routerProvider = Provider<GoRouter>((ref) {
             ],
           ),
         ],
+      ),
+      GoRoute(
+        path: AppRoutes.cuentas,
+        builder: (context, state) => const CuentasScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.cuentaNueva,
+        builder: (context, state) => const CuentaFormScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.cuentaEditar,
+        builder: (context, state) {
+          final account = state.extra;
+          return account is Account
+              ? CuentaFormScreen(account: account)
+              : const CuentaFormScreen();
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.anotar,
+        builder: (context, state) {
+          final transaction = state.extra;
+          return AnotarScreen(
+            transaction: transaction is Transaction ? transaction : null,
+          );
+        },
       ),
     ],
   );

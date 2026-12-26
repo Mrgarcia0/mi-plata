@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mi_plata/app/theme/app_accent.dart';
+import 'package:mi_plata/app/theme/app_colors.dart';
 import 'package:mi_plata/app/theme/app_theme.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/features/categorias/application/categories_providers.dart';
@@ -122,6 +123,31 @@ void main() {
     });
   });
 
+  group('iconForCategoryName', () {
+    test('asigna el ícono que corresponde al nombre', () {
+      expect(iconForCategoryName('Comida'), Icons.restaurant);
+      expect(iconForCategoryName('Mercado'), Icons.shopping_cart);
+      expect(iconForCategoryName('Transporte'), Icons.directions_bus);
+      expect(iconForCategoryName('Hogar'), Icons.home);
+      expect(iconForCategoryName('Servicios'), Icons.receipt_long);
+      expect(iconForCategoryName('Salidas'), Icons.celebration);
+      expect(iconForCategoryName('Salud'), Icons.favorite);
+      expect(iconForCategoryName('Sueldo'), Icons.payments);
+      expect(iconForCategoryName('Transferencia'), Icons.swap_horiz);
+      expect(iconForCategoryName('Ventas'), Icons.storefront);
+      expect(iconForCategoryName('Otros'), Icons.more_horiz);
+    });
+
+    test('ignora mayúsculas y espacios del nombre', () {
+      expect(iconForCategoryName('  comida  '), Icons.restaurant);
+    });
+
+    test('usa un ícono genérico para nombres desconocidos', () {
+      expect(iconForCategoryName('Cualquiera'), Icons.label_outline);
+      expect(iconForCategoryName(''), Icons.label_outline);
+    });
+  });
+
   testWidgets(
     'el botón Guardar está deshabilitado sin categoría y explica qué falta',
     (tester) async {
@@ -148,6 +174,50 @@ void main() {
       expect(find.text('Falta la categoría.'), findsNothing);
     },
   );
+
+  testWidgets('el gasto se muestra con signo negativo en el color principal', (
+    tester,
+  ) async {
+    await pumpAnotar(
+      tester,
+      accounts: [_account()],
+      categories: [_category(id: 'c1', name: 'Comida')],
+    );
+
+    await tester.tap(find.text('1'));
+    await tester.pump();
+    await tester.tap(find.text('8'));
+    await tester.pump();
+    await tester.tap(find.text('000'));
+    await tester.pumpAndSettle();
+
+    final amount = tester.widget<Text>(find.text('\u2212\$18.000'));
+    expect(amount.style?.color, AppColors.light.textPrimary);
+  });
+
+  testWidgets('el ingreso se muestra con signo positivo en el color positivo', (
+    tester,
+  ) async {
+    await pumpAnotar(
+      tester,
+      accounts: [_account()],
+      categories: [
+        _category(id: 'c1', name: 'Sueldo', kind: MovementDirection.ingreso),
+      ],
+    );
+
+    await tester.tap(find.text('Ingreso'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('1'));
+    await tester.pump();
+    await tester.tap(find.text('8'));
+    await tester.pump();
+    await tester.tap(find.text('000'));
+    await tester.pumpAndSettle();
+
+    final amount = tester.widget<Text>(find.text(r'+$18.000'));
+    expect(amount.style?.color, AppColors.light.positive);
+  });
 
   for (final size in const [Size(360, 640), Size(412, 915)]) {
     for (final brightness in Brightness.values) {

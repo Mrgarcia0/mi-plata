@@ -18,6 +18,29 @@ import 'package:mi_plata/features/movimientos/application/transactions_providers
 import 'package:mi_plata/features/movimientos/domain/amount_input.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 
+/// Signo menos tipográfico (U+2212) que va delante de un gasto.
+const String _minusSign = '\u2212';
+
+/// Ícono de Material que corresponde al nombre de una categoría.
+///
+/// Si el nombre no está en la lista, devuelve un ícono genérico.
+IconData iconForCategoryName(String name) {
+  return switch (name.trim().toLowerCase()) {
+    'comida' => Icons.restaurant,
+    'mercado' => Icons.shopping_cart,
+    'transporte' => Icons.directions_bus,
+    'hogar' => Icons.home,
+    'servicios' => Icons.receipt_long,
+    'salidas' => Icons.celebration,
+    'salud' => Icons.favorite,
+    'sueldo' => Icons.payments,
+    'transferencia' => Icons.swap_horiz,
+    'ventas' => Icons.storefront,
+    'otros' => Icons.more_horiz,
+    _ => Icons.label_outline,
+  };
+}
+
 /// Ordena las categorías para el registro: alfabético y "Otros" al final.
 List<Category> orderCategoriesForPicker(List<Category> categories) {
   return [...categories]..sort((a, b) {
@@ -84,6 +107,9 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
         .where((account) => account.id == accountId)
         .map((account) => account.name)
         .firstOrNull;
+    final selectedCategory = categories
+        .where((category) => category.id == _categoryId)
+        .firstOrNull;
     final canSave =
         _amount.value > 0 &&
         accountId != null &&
@@ -105,7 +131,7 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
             Padding(
               padding: const EdgeInsets.fromLTRB(
                 AppSpacing.screen,
-                8,
+                AppSpacing.sm,
                 AppSpacing.screen,
                 0,
               ),
@@ -131,7 +157,15 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
                 ),
               ),
             ),
-            _AmountDisplay(amount: _amount.value, direction: _direction),
+            Expanded(
+              child: Center(
+                child: _AmountDisplay(
+                  amount: _amount.value,
+                  direction: _direction,
+                  categoryName: selectedCategory?.name,
+                ),
+              ),
+            ),
             _CategoryRow(
               categories: orderCategoriesForPicker(categories),
               selectedId: _categoryId,
@@ -152,12 +186,7 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
                 onNote: _editNote,
               ),
             ),
-            Expanded(
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: _Keypad(onKey: _onKey),
-              ),
-            ),
+            _Keypad(onKey: _onKey),
             _SaveArea(
               enabled: canSave,
               saving: _saving,
@@ -360,6 +389,9 @@ String _joinPhrases(List<String> parts) {
 }
 
 /// Fila de categorías en fichas de una sola línea con scroll lateral.
+///
+/// Arranca alineada con el margen de la pantalla y, al desplazarse, el
+/// contenido puede llegar hasta el borde.
 class _CategoryRow extends StatelessWidget {
   const new({
     required this.categories,
@@ -379,17 +411,23 @@ class _CategoryRow extends StatelessWidget {
       height: AppSizes.chip,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+        padding: const EdgeInsets.only(left: AppSpacing.screen),
         itemCount: categories.length + 1,
         separatorBuilder: (context, index) =>
             const SizedBox(width: AppSpacing.sm),
         itemBuilder: (context, index) {
           if (index == categories.length) {
-            return _Pill(label: '+ Nueva', selected: false, onTap: onCreate);
+            return _Pill(
+              label: '+ Nueva',
+              icon: Icons.add,
+              selected: false,
+              onTap: onCreate,
+            );
           }
           final category = categories[index];
           return _Pill(
             label: category.name,
+            icon: iconForCategoryName(category.name),
             selected: category.id == selectedId,
             onTap: () => onSelected(category.id),
           );
@@ -401,9 +439,15 @@ class _CategoryRow extends StatelessWidget {
 
 /// Ficha en forma de píldora para elegir la categoría.
 class _Pill extends StatelessWidget {
-  const new({required this.label, required this.selected, required this.onTap});
+  const new({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
 
   final String label;
+  final IconData icon;
   final bool selected;
   final VoidCallback onTap;
 
@@ -412,6 +456,9 @@ class _Pill extends StatelessWidget {
     final theme = Theme.of(context);
     final tokens = context.tokens;
     final radius = BorderRadius.circular(AppRadius.pill);
+    final contentColor = selected
+        ? tokens.accentOnSurface
+        : tokens.colors.textPrimary;
     return Material(
       color: selected ? tokens.accentTint : tokens.colors.card,
       borderRadius: radius,
@@ -428,11 +475,25 @@ class _Pill extends StatelessWidget {
               width: selected ? 2 : 1,
             ),
           ),
-          child: Text(
-            label,
-            style: theme.textTheme.bodyMedium?.copyWith(
-              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-            ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                icon,
+                size: 18,
+                color: selected
+                    ? tokens.accentOnSurface
+                    : tokens.colors.textSecondary,
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                label,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: contentColor,
+                  fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
           ),
         ),
       ),
@@ -515,13 +576,16 @@ class _FieldButton extends StatelessWidget {
           child: Row(
             children: [
               Icon(icon, size: 18, color: tokens.colors.textSecondary),
-              const SizedBox(width: 8),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Text(
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w500,
+                  ),
                 ),
               ),
             ],
@@ -574,12 +638,13 @@ class _NoteButton extends StatelessWidget {
   }
 }
 
-/// Pregunta y monto grande, centrados. El monto va en gris si está en cero.
+/// Pregunta, monto grande y la categoría elegida, centrados.
 class _AmountDisplay extends StatelessWidget {
-  const new({required this.amount, required this.direction});
+  const new({required this.amount, required this.direction, this.categoryName});
 
   final int amount;
   final MovementDirection direction;
+  final String? categoryName;
 
   String get _question => switch (direction) {
     MovementDirection.gasto => '¿Cuánto gastaste?',
@@ -591,50 +656,72 @@ class _AmountDisplay extends StatelessWidget {
     final theme = Theme.of(context);
     final tokens = context.tokens;
     final isEmpty = amount == 0;
+    final isExpense = direction == MovementDirection.gasto;
+    final text = isEmpty
+        ? formatCop(0)
+        : isExpense
+        ? '$_minusSign${formatCop(amount)}'
+        : '+${formatCop(amount)}';
+    final color = isEmpty
+        ? tokens.colors.textSecondary
+        : isExpense
+        ? tokens.colors.textPrimary
+        : tokens.colors.positive;
+    final category = categoryName;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screen,
-        vertical: 12,
+        vertical: AppSpacing.sm,
       ),
-      child: Column(
-        children: [
-          Text(
-            _question,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall?.copyWith(fontSize: 14),
-          ),
-          const SizedBox(height: 4),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              formatCop(amount),
+      child: FittedBox(
+        fit: BoxFit.scaleDown,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              _question,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall?.copyWith(fontSize: 14),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              text,
               style: TextStyle(
                 fontFamily: theme.textTheme.displaySmall?.fontFamily,
                 fontSize: 48,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.02 * 48,
-                color: isEmpty
-                    ? tokens.colors.textSecondary
-                    : tokens.colors.textPrimary,
+                color: color,
               ),
             ),
-          ),
-        ],
+            if (category != null) ...[
+              const SizedBox(height: 2),
+              Text(
+                'en $category',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  fontSize: 13,
+                  color: tokens.colors.textSecondary,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
 }
 
-/// Teclado 3x4. Las teclas miden hasta 56 y se separan 8, pero se encogen
-/// solas si la pantalla es pequeña para no desbordar.
+/// Teclado 3x4 con teclas de 52 y 8 de separación, al mismo margen que el
+/// resto de la pantalla.
 class _Keypad extends StatelessWidget {
   const new({required this.onKey});
 
   /// Tecla que borra el último dígito.
   static const String backspaceKey = '⌫';
 
+  static const double _keyHeight = 52;
   static const double _gap = AppSpacing.sm;
-  static const double _verticalPadding = 4;
 
   static const List<String> _keys = [
     '1', '2', '3', //
@@ -647,14 +734,10 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const maxHeight = AppSizes.key * 4 + _gap * 3 + _verticalPadding * 2;
-    return ConstrainedBox(
-      constraints: const BoxConstraints(maxHeight: maxHeight),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: _gap,
-          vertical: _verticalPadding,
-        ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+      child: SizedBox(
+        height: _keyHeight * 4 + _gap * 3,
         child: Column(
           children: [
             for (var row = 0; row < 4; row++) ...[
@@ -683,34 +766,67 @@ class _Keypad extends StatelessWidget {
   }
 }
 
-class _KeyButton extends StatelessWidget {
+/// Tecla del teclado. Al presionarla se encoge un poco y se tiñe.
+class _KeyButton extends StatefulWidget {
   const new({required this.label, required this.onPressed});
 
   final String label;
   final VoidCallback onPressed;
 
   @override
+  State<_KeyButton> createState() => _KeyButtonState();
+}
+
+class _KeyButtonState extends State<_KeyButton> {
+  static const Duration _duration = Duration(milliseconds: 90);
+
+  bool _pressed = false;
+
+  void _setPressed(bool value) {
+    if (_pressed != value) {
+      setState(() => _pressed = value);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = context.tokens;
     final radius = BorderRadius.circular(AppRadius.button);
-    final isBackspace = label == _Keypad.backspaceKey;
-    return Material(
-      color: tokens.colors.card,
-      borderRadius: radius,
-      child: InkWell(
-        onTap: onPressed,
-        borderRadius: radius,
-        child: Center(
-          child: isBackspace
-              ? Icon(Icons.backspace_outlined, color: tokens.colors.textPrimary)
-              : Text(
-                  label,
-                  style: theme.textTheme.titleLarge?.copyWith(
-                    fontSize: 22,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
+    final isBackspace = widget.label == _Keypad.backspaceKey;
+    return AnimatedScale(
+      scale: _pressed ? 0.96 : 1,
+      duration: _duration,
+      curve: Curves.easeOut,
+      child: AnimatedContainer(
+        duration: _duration,
+        decoration: BoxDecoration(
+          color: _pressed ? tokens.accentTint : tokens.colors.card,
+          borderRadius: radius,
+        ),
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            borderRadius: radius,
+            onTapDown: (_) => _setPressed(true),
+            onTapUp: (_) => _setPressed(false),
+            onTapCancel: () => _setPressed(false),
+            onTap: widget.onPressed,
+            child: Center(
+              child: isBackspace
+                  ? Icon(
+                      Icons.backspace_outlined,
+                      color: tokens.colors.textPrimary,
+                    )
+                  : Text(
+                      widget.label,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+            ),
+          ),
         ),
       ),
     );

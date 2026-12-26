@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mi_plata/app/theme/app_shape.dart';
+import 'package:mi_plata/app/theme/app_tokens.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/core/utils/dates.dart';
@@ -59,6 +61,10 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
     final accounts = ref.watch(activeAccountsProvider);
     final categories = ref.watch(categoriesByDirectionProvider(_direction));
     final accountId = _resolveAccountId(accounts);
+    final accountName = accounts
+        .where((account) => account.id == accountId)
+        .map((account) => account.name)
+        .firstOrNull;
     final canSave = _amount.value > 0 && accountId != null && !_saving;
 
     return Scaffold(
@@ -67,7 +73,12 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                8,
+                AppSpacing.screen,
+                0,
+              ),
               child: SegmentedButton<MovementDirection>(
                 segments: const [
                   ButtonSegment(
@@ -91,72 +102,80 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
             _AmountDisplay(amount: _amount.value, direction: _direction),
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.screen,
+                  8,
+                  AppSpacing.screen,
+                  8,
+                ),
                 children: [
                   const _SectionLabel(text: 'Categoría'),
                   Wrap(
                     spacing: 8,
                     runSpacing: 8,
                     children: [
-                      ChoiceChip(
-                        label: const Text('Sin categoría'),
+                      _Pill(
+                        label: 'Sin categoría',
                         selected: _categoryId == null,
-                        onSelected: (_) => setState(() => _categoryId = null),
+                        onTap: () => setState(() => _categoryId = null),
                       ),
                       for (final category in categories)
-                        ChoiceChip(
-                          label: Text(category.name),
+                        _Pill(
+                          label: category.name,
                           selected: _categoryId == category.id,
-                          onSelected: (_) =>
+                          onTap: () =>
                               setState(() => _categoryId = category.id),
                         ),
                     ],
                   ),
-                  const SizedBox(height: 16),
-                  const _SectionLabel(text: 'Cuenta'),
+                  const SizedBox(height: AppSpacing.lg),
                   if (accounts.isEmpty)
-                    const Text('Primero crea una cuenta para poder anotar.')
+                    Text(
+                      'Primero crea una cuenta para poder anotar.',
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    )
                   else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                    Row(
                       children: [
-                        for (final account in accounts)
-                          ChoiceChip(
-                            label: Text(account.name),
-                            selected: accountId == account.id,
-                            onSelected: (_) =>
-                                setState(() => _accountId = account.id),
+                        Expanded(
+                          child: _FieldButton(
+                            icon: Icons.account_balance_wallet_outlined,
+                            label: accountName ?? 'Cuenta',
+                            onTap: () => _pickAccount(accounts),
                           ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _FieldButton(
+                            icon: Icons.calendar_today_outlined,
+                            label: formatDayLabelEs(_date, now: DateTime.now()),
+                            onTap: _pickDate,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        _NoteButton(
+                          hasNote: _noteController.text.trim().isNotEmpty,
+                          onTap: _editNote,
+                        ),
                       ],
                     ),
-                  const SizedBox(height: 16),
-                  const _SectionLabel(text: 'Fecha'),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: OutlinedButton.icon(
-                      onPressed: _pickDate,
-                      icon: const Icon(Icons.calendar_today, size: 18),
-                      label: Text(formatDayLabelEs(_date, now: DateTime.now())),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextField(
-                    controller: _noteController,
-                    textCapitalization: TextCapitalization.sentences,
-                    decoration: const InputDecoration(
-                      labelText: 'Nota (opcional)',
-                    ),
-                  ),
                 ],
               ),
             ),
             _Keypad(onKey: _onKey),
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
-              child: FilledButton(
-                onPressed: canSave ? _save : null,
-                child: Text(_saving ? 'Guardando…' : 'Guardar'),
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.screen,
+                8,
+                AppSpacing.screen,
+                12,
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: canSave ? _save : null,
+                  child: Text(_saving ? 'Guardando…' : 'Guardar'),
+                ),
               ),
             ),
           ],
@@ -185,6 +204,31 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
     });
   }
 
+  Future<void> _pickAccount(List<Account> accounts) async {
+    final picked = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          children: [
+            for (final account in accounts)
+              ListTile(
+                title: Text(account.name),
+                trailing: account.id == _resolveAccountId(accounts)
+                    ? const Icon(Icons.check)
+                    : null,
+                onTap: () => Navigator.of(context).pop(account.id),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked == null) {
+      return;
+    }
+    setState(() => _accountId = picked);
+  }
+
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -197,6 +241,38 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
       return;
     }
     setState(() => _date = picked);
+  }
+
+  Future<void> _editNote() async {
+    final controller = TextEditingController(text: _noteController.text);
+    final note = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Nota'),
+        content: TextField(
+          controller: controller,
+          autofocus: true,
+          textCapitalization: TextCapitalization.sentences,
+          decoration: const InputDecoration(hintText: 'Ej.: Almuerzo'),
+          onSubmitted: (value) => Navigator.of(context).pop(value),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('Listo'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    if (!mounted || note == null) {
+      return;
+    }
+    setState(() => _noteController.text = note.trim());
   }
 
   Future<void> _save() async {
@@ -262,31 +338,175 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// Ficha en forma de píldora para elegir categoría o cuenta.
+class _Pill extends StatelessWidget {
+  const new({required this.label, required this.selected, required this.onTap});
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    final radius = BorderRadius.circular(AppRadius.pill);
+    return Material(
+      color: selected ? tokens.accentTint : tokens.colors.card,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          height: AppSizes.chip,
+          alignment: Alignment.center,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(
+              color: selected ? tokens.accent : tokens.colors.controlBorder,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          child: Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Campo tocable que abre un selector (la cuenta o la fecha).
+class _FieldButton extends StatelessWidget {
+  const new({required this.icon, required this.label, required this.onTap});
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    final radius = BorderRadius.circular(AppRadius.field);
+    return Material(
+      color: tokens.colors.card,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Container(
+          height: AppSizes.tapTarget,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            borderRadius: radius,
+            border: Border.all(color: tokens.colors.controlBorder),
+          ),
+          child: Row(
+            children: [
+              Icon(icon, size: 18, color: tokens.colors.textSecondary),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodyMedium,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Botón cuadrado de 44 para escribir la nota del movimiento.
+class _NoteButton extends StatelessWidget {
+  const new({required this.hasNote, required this.onTap});
+
+  final bool hasNote;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final tokens = context.tokens;
+    final radius = BorderRadius.circular(AppRadius.field);
+    return Tooltip(
+      message: 'Nota',
+      child: Material(
+        color: hasNote ? tokens.accentTint : tokens.colors.card,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: radius,
+          child: Container(
+            width: AppSizes.tapTarget,
+            height: AppSizes.tapTarget,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: radius,
+              border: Border.all(
+                color: hasNote ? tokens.accent : tokens.colors.controlBorder,
+              ),
+            ),
+            child: Icon(
+              Icons.edit_note_outlined,
+              color: hasNote
+                  ? tokens.accentOnSurface
+                  : tokens.colors.textSecondary,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _AmountDisplay extends StatelessWidget {
   const new({required this.amount, required this.direction});
 
   final int amount;
   final MovementDirection direction;
 
+  String get _question => switch (direction) {
+    MovementDirection.gasto => '¿Cuánto gastaste?',
+    MovementDirection.ingreso => '¿Cuánto te entró?',
+  };
+
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.screen,
+        vertical: 12,
+      ),
       child: Column(
         children: [
           Text(
-            direction.label,
-            style: Theme.of(context).textTheme.labelLarge
-                ?.copyWith(color: colors.onSurfaceVariant),
+            _question,
+            style: theme.textTheme.bodySmall,
+            textAlign: TextAlign.center,
           ),
-          const SizedBox(height: 4),
+          const SizedBox(height: 6),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
               formatCop(amount),
-              style: Theme.of(context).textTheme.displaySmall
-                  ?.copyWith(fontWeight: FontWeight.w700),
+              style: TextStyle(
+                fontFamily: theme.textTheme.displaySmall?.fontFamily,
+                fontSize: 48,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.02 * 48,
+                color: tokens.colors.textPrimary,
+              ),
             ),
           ),
         ],
@@ -342,14 +562,36 @@ class _KeyButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    final radius = BorderRadius.circular(AppRadius.button);
+    final isBackspace = label == _Keypad.backspaceKey;
     return Padding(
       padding: const EdgeInsets.all(4),
-      child: TextButton(
-        onPressed: onPressed,
-        style: TextButton.styleFrom(minimumSize: const Size.fromHeight(48)),
-        child: label == _Keypad.backspaceKey
-            ? const Icon(Icons.backspace_outlined)
-            : Text(label, style: Theme.of(context).textTheme.titleLarge),
+      child: Material(
+        color: tokens.colors.card,
+        borderRadius: radius,
+        child: InkWell(
+          onTap: onPressed,
+          borderRadius: radius,
+          child: SizedBox(
+            height: AppSizes.key,
+            child: Center(
+              child: isBackspace
+                  ? Icon(
+                      Icons.backspace_outlined,
+                      color: tokens.colors.textPrimary,
+                    )
+                  : Text(
+                      label,
+                      style: theme.textTheme.titleLarge?.copyWith(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+            ),
+          ),
+        ),
       ),
     );
   }

@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'package:mi_plata/app/router.dart';
+import 'package:mi_plata/app/theme/app_shape.dart';
+import 'package:mi_plata/app/theme/app_tokens.dart';
 import 'package:mi_plata/core/utils/money.dart';
 import 'package:mi_plata/core/widgets/error_retry_view.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
@@ -40,17 +42,31 @@ class CuentasScreen extends ConsumerWidget {
             );
           }
           final balances = ref.watch(balanceByAccountProvider);
-          return ListView.separated(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            itemCount: accounts.length,
-            separatorBuilder: (context, index) => const Divider(height: 1),
-            itemBuilder: (context, index) {
-              final account = accounts[index];
-              return _AccountTile(
-                account: account,
-                balance: balances[account.id] ?? account.openingBalance,
-              );
-            },
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpacing.screen,
+              12,
+              AppSpacing.screen,
+              24,
+            ),
+            children: [
+              Card(
+                child: Column(
+                  children: [
+                    for (var i = 0; i < accounts.length; i++) ...[
+                      if (i > 0)
+                        const Divider(height: 1, indent: 16, endIndent: 16),
+                      _AccountTile(
+                        account: accounts[i],
+                        balance:
+                            balances[accounts[i].id] ??
+                            accounts[i].openingBalance,
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           );
         },
       ),
@@ -66,8 +82,15 @@ class _AccountTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final tokens = context.tokens;
     return ListTile(
-      leading: const CircleAvatar(child: Icon(Icons.account_balance_wallet)),
+      leading: CircleAvatar(
+        backgroundColor: tokens.accentTint,
+        child: Icon(
+          Icons.account_balance_wallet_outlined,
+          color: tokens.accentOnSurface,
+        ),
+      ),
       title: Text(account.name),
       subtitle: Text(_subtitle(account)),
       trailing: Text(
@@ -105,7 +128,7 @@ class _EmptyAccounts extends StatelessWidget {
   Widget build(BuildContext context) {
     return Center(
       child: Padding(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(AppSpacing.screen),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [

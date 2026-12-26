@@ -93,6 +93,15 @@ class ShortcutsController extends AsyncNotifier<List<Shortcut>> {
     _refresh();
   }
 
+  /// Anota que se usó un atajo sin crear un movimiento.
+  ///
+  /// Es el caso de un atajo de monto variable (o de "anotar con otro monto"):
+  /// el movimiento se crea con el monto escrito y aquí solo se registra el uso.
+  Future<void> registerUse(String id) async {
+    await ref.read(shortcutsRepositoryProvider).registerUse(id);
+    _refresh();
+  }
+
   /// Usa un atajo y refresca atajos, movimientos y saldos.
   ///
   /// Devuelve el id de la transacción creada (o `null` si el monto es

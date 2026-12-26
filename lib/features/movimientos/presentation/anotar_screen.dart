@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -8,11 +11,26 @@ import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/core/utils/dates.dart';
 import 'package:mi_plata/core/utils/money.dart';
 import 'package:mi_plata/features/categorias/application/categories_providers.dart';
+import 'package:mi_plata/features/categorias/domain/category.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
 import 'package:mi_plata/features/cuentas/domain/account.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_providers.dart';
 import 'package:mi_plata/features/movimientos/domain/amount_input.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
+
+/// Ordena las categorías para el registro: alfabético y "Otros" al final.
+List<Category> orderCategoriesForPicker(List<Category> categories) {
+  return [...categories]..sort((a, b) {
+    final aName = a.name.toLowerCase();
+    final bName = b.name.toLowerCase();
+    final aOthers = aName == 'otros';
+    final bOthers = bName == 'otros';
+    if (aOthers != bOthers) {
+      return aOthers ? 1 : -1;
+    }
+    return aName.compareTo(bName);
+  });
+}
 
 /// Registro rápido de un gasto o un ingreso.
 ///
@@ -58,6 +76,7 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final accounts = ref.watch(activeAccountsProvider);
     final categories = ref.watch(categoriesByDirectionProvider(_direction));
     final accountId = _resolveAccountId(accounts);
@@ -65,10 +84,21 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
         .where((account) => account.id == accountId)
         .map((account) => account.name)
         .firstOrNull;
-    final canSave = _amount.value > 0 && accountId != null && !_saving;
+    final canSave =
+        _amount.value > 0 &&
+        accountId != null &&
+        _categoryId != null &&
+        !_saving;
+    final missingText = _missingText(accountId);
 
     return Scaffold(
-      appBar: AppBar(title: Text(_isEditing ? 'Editar movimiento' : 'Anotar')),
+      appBar: AppBar(
+        toolbarHeight: 48,
+        title: Text(
+          _isEditing ? 'Editar' : 'Anotar',
+          style: theme.textTheme.titleLarge?.copyWith(fontSize: 20),
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -79,104 +109,60 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
                 AppSpacing.screen,
                 0,
               ),
-              child: SegmentedButton<MovementDirection>(
-                segments: const [
-                  ButtonSegment(
-                    value: MovementDirection.gasto,
-                    label: Text('Gasto'),
-                  ),
-                  ButtonSegment(
-                    value: MovementDirection.ingreso,
-                    label: Text('Ingreso'),
-                  ),
-                ],
-                selected: {_direction},
-                onSelectionChanged: (selection) {
-                  setState(() {
-                    _direction = selection.first;
-                    _categoryId = null;
-                  });
-                },
+              child: Center(
+                child: SegmentedButton<MovementDirection>(
+                  segments: const [
+                    ButtonSegment(
+                      value: MovementDirection.gasto,
+                      label: Text('Gasto'),
+                    ),
+                    ButtonSegment(
+                      value: MovementDirection.ingreso,
+                      label: Text('Ingreso'),
+                    ),
+                  ],
+                  selected: {_direction},
+                  onSelectionChanged: (selection) {
+                    setState(() {
+                      _direction = selection.first;
+                      _categoryId = null;
+                    });
+                  },
+                ),
               ),
             ),
             _AmountDisplay(amount: _amount.value, direction: _direction),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.fromLTRB(
-                  AppSpacing.screen,
-                  8,
-                  AppSpacing.screen,
-                  8,
-                ),
-                children: [
-                  const _SectionLabel(text: 'Categoría'),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: [
-                      _Pill(
-                        label: 'Sin categoría',
-                        selected: _categoryId == null,
-                        onTap: () => setState(() => _categoryId = null),
-                      ),
-                      for (final category in categories)
-                        _Pill(
-                          label: category.name,
-                          selected: _categoryId == category.id,
-                          onTap: () =>
-                              setState(() => _categoryId = category.id),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: AppSpacing.lg),
-                  if (accounts.isEmpty)
-                    Text(
-                      'Primero crea una cuenta para poder anotar.',
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    )
-                  else
-                    Row(
-                      children: [
-                        Expanded(
-                          child: _FieldButton(
-                            icon: Icons.account_balance_wallet_outlined,
-                            label: accountName ?? 'Cuenta',
-                            onTap: () => _pickAccount(accounts),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _FieldButton(
-                            icon: Icons.calendar_today_outlined,
-                            label: formatDayLabelEs(_date, now: DateTime.now()),
-                            onTap: _pickDate,
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        _NoteButton(
-                          hasNote: _noteController.text.trim().isNotEmpty,
-                          onTap: _editNote,
-                        ),
-                      ],
-                    ),
-                ],
+            _CategoryRow(
+              categories: orderCategoriesForPicker(categories),
+              selectedId: _categoryId,
+              onSelected: (id) => setState(() => _categoryId = id),
+              onCreate: _showComingSoon,
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.screen,
+                vertical: AppSpacing.sm,
+              ),
+              child: _ControlsRow(
+                accountLabel: accountName ?? 'Cuenta',
+                dateLabel: formatDayLabelEs(_date, now: DateTime.now()),
+                hasNote: _noteController.text.trim().isNotEmpty,
+                onAccount: () => _pickAccount(accounts),
+                onDate: _pickDate,
+                onNote: _editNote,
               ),
             ),
-            _Keypad(onKey: _onKey),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(
-                AppSpacing.screen,
-                8,
-                AppSpacing.screen,
-                12,
+            Expanded(
+              child: Align(
+                alignment: Alignment.bottomCenter,
+                child: _Keypad(onKey: _onKey),
               ),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: canSave ? _save : null,
-                  child: Text(_saving ? 'Guardando…' : 'Guardar'),
-                ),
-              ),
+            ),
+            _SaveArea(
+              enabled: canSave,
+              saving: _saving,
+              missingText: missingText,
+              onSave: _save,
             ),
           ],
         ),
@@ -196,7 +182,26 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
     return accounts.isEmpty ? null : accounts.first.id;
   }
 
+  /// Texto con lo que falta para poder guardar, o `null` si ya está todo.
+  String? _missingText(String? accountId) {
+    final missing = <String>[
+      if (_amount.value == 0) 'el monto',
+      if (accountId == null) 'la cuenta',
+      if (_categoryId == null) 'la categoría',
+    ];
+    if (missing.isEmpty) {
+      return null;
+    }
+    return 'Falta ${_joinPhrases(missing)}.';
+  }
+
+  void _showComingSoon() {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Pronto')));
+  }
+
   void _onKey(String key) {
+    unawaited(HapticFeedback.selectionClick());
     setState(() {
       _amount = key == _Keypad.backspaceKey
           ? _amount.backspace()
@@ -205,6 +210,12 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
   }
 
   Future<void> _pickAccount(List<Account> accounts) async {
+    if (accounts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Primero crea una cuenta para anotar.')),
+      );
+      return;
+    }
     final picked = await showModalBottomSheet<String>(
       context: context,
       builder: (context) => SafeArea(
@@ -231,11 +242,14 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
 
   Future<void> _pickDate() async {
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    // No se puede anotar un movimiento con fecha futura.
+    final initial = _date.isAfter(today) ? today : _date;
     final picked = await showDatePicker(
       context: context,
-      initialDate: _date,
+      initialDate: initial,
       firstDate: DateTime(now.year - 5),
-      lastDate: DateTime(now.year + 1),
+      lastDate: today,
     );
     if (picked == null || !mounted) {
       return;
@@ -245,27 +259,38 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
 
   Future<void> _editNote() async {
     final controller = TextEditingController(text: _noteController.text);
-    final note = await showDialog<String>(
+    final note = await showModalBottomSheet<String>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Nota'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          textCapitalization: TextCapitalization.sentences,
-          decoration: const InputDecoration(hintText: 'Ej.: Almuerzo'),
-          onSubmitted: (value) => Navigator.of(context).pop(value),
+      isScrollControlled: true,
+      builder: (context) => Padding(
+        padding: EdgeInsets.only(
+          bottom: MediaQuery.of(context).viewInsets.bottom,
         ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Cancelar'),
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('Nota', style: Theme.of(context).textTheme.titleMedium),
+                const SizedBox(height: AppSpacing.md),
+                TextField(
+                  controller: controller,
+                  autofocus: true,
+                  textCapitalization: TextCapitalization.sentences,
+                  decoration: const InputDecoration(hintText: 'Ej.: Almuerzo'),
+                  onSubmitted: (value) => Navigator.of(context).pop(value),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(controller.text),
+                  child: const Text('Listo'),
+                ),
+              ],
+            ),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(controller.text),
-            child: const Text('Listo'),
-          ),
-        ],
+        ),
       ),
     );
     controller.dispose();
@@ -277,7 +302,8 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
 
   Future<void> _save() async {
     final accountId = _resolveAccountId(ref.read(activeAccountsProvider));
-    if (_amount.value == 0 || accountId == null) {
+    final categoryId = _categoryId;
+    if (_amount.value == 0 || accountId == null || categoryId == null) {
       return;
     }
     setState(() => _saving = true);
@@ -289,7 +315,7 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
       if (transaction == null) {
         await controller.create(
           accountId: accountId,
-          categoryId: _categoryId,
+          categoryId: categoryId,
           amount: _amount.value,
           direction: _direction,
           occurredAt: _date,
@@ -299,7 +325,7 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
         await controller.updateTransaction(
           id: transaction.id,
           accountId: accountId,
-          categoryId: _categoryId,
+          categoryId: categoryId,
           amount: _amount.value,
           direction: _direction,
           occurredAt: _date,
@@ -324,21 +350,56 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
   }
 }
 
-class _SectionLabel extends StatelessWidget {
-  const new({required this.text});
+/// Une frases en español: "a", "a y b", "a, b y c".
+String _joinPhrases(List<String> parts) {
+  if (parts.length == 1) {
+    return parts.first;
+  }
+  final head = parts.sublist(0, parts.length - 1).join(', ');
+  return '$head y ${parts.last}';
+}
 
-  final String text;
+/// Fila de categorías en fichas de una sola línea con scroll lateral.
+class _CategoryRow extends StatelessWidget {
+  const new({
+    required this.categories,
+    required this.selectedId,
+    required this.onSelected,
+    required this.onCreate,
+  });
+
+  final List<Category> categories;
+  final String? selectedId;
+  final ValueChanged<String> onSelected;
+  final VoidCallback onCreate;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: Text(text, style: Theme.of(context).textTheme.titleSmall),
+    return SizedBox(
+      height: AppSizes.chip,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.screen),
+        itemCount: categories.length + 1,
+        separatorBuilder: (context, index) =>
+            const SizedBox(width: AppSpacing.sm),
+        itemBuilder: (context, index) {
+          if (index == categories.length) {
+            return _Pill(label: '+ Nueva', selected: false, onTap: onCreate);
+          }
+          final category = categories[index];
+          return _Pill(
+            label: category.name,
+            selected: category.id == selectedId,
+            onTap: () => onSelected(category.id),
+          );
+        },
+      ),
     );
   }
 }
 
-/// Ficha en forma de píldora para elegir categoría o cuenta.
+/// Ficha en forma de píldora para elegir la categoría.
 class _Pill extends StatelessWidget {
   const new({required this.label, required this.selected, required this.onTap});
 
@@ -358,9 +419,8 @@ class _Pill extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: Container(
-          height: AppSizes.chip,
           alignment: Alignment.center,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          padding: const EdgeInsets.symmetric(horizontal: 14),
           decoration: BoxDecoration(
             borderRadius: radius,
             border: Border.all(
@@ -375,6 +435,53 @@ class _Pill extends StatelessWidget {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Fila de tres controles: cuenta, fecha y nota.
+class _ControlsRow extends StatelessWidget {
+  const new({
+    required this.accountLabel,
+    required this.dateLabel,
+    required this.hasNote,
+    required this.onAccount,
+    required this.onDate,
+    required this.onNote,
+  });
+
+  final String accountLabel;
+  final String dateLabel;
+  final bool hasNote;
+  final VoidCallback onAccount;
+  final VoidCallback onDate;
+  final VoidCallback onNote;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: AppSizes.tapTarget,
+      child: Row(
+        children: [
+          Expanded(
+            child: _FieldButton(
+              icon: Icons.account_balance_wallet_outlined,
+              label: accountLabel,
+              onTap: onAccount,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: _FieldButton(
+              icon: Icons.calendar_today_outlined,
+              label: dateLabel,
+              onTap: onDate,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          _NoteButton(hasNote: hasNote, onTap: onNote),
+        ],
       ),
     );
   }
@@ -400,7 +507,6 @@ class _FieldButton extends StatelessWidget {
         onTap: onTap,
         borderRadius: radius,
         child: Container(
-          height: AppSizes.tapTarget,
           padding: const EdgeInsets.symmetric(horizontal: 12),
           decoration: BoxDecoration(
             borderRadius: radius,
@@ -426,7 +532,7 @@ class _FieldButton extends StatelessWidget {
   }
 }
 
-/// Botón cuadrado de 44 para escribir la nota del movimiento.
+/// Botón cuadrado con lápiz para escribir la nota del movimiento.
 class _NoteButton extends StatelessWidget {
   const new({required this.hasNote, required this.onTap});
 
@@ -468,6 +574,7 @@ class _NoteButton extends StatelessWidget {
   }
 }
 
+/// Pregunta y monto grande, centrados. El monto va en gris si está en cero.
 class _AmountDisplay extends StatelessWidget {
   const new({required this.amount, required this.direction});
 
@@ -483,6 +590,7 @@ class _AmountDisplay extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final tokens = context.tokens;
+    final isEmpty = amount == 0;
     return Padding(
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.screen,
@@ -492,10 +600,10 @@ class _AmountDisplay extends StatelessWidget {
         children: [
           Text(
             _question,
-            style: theme.textTheme.bodySmall,
             textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(fontSize: 14),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 4),
           FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
@@ -505,7 +613,9 @@ class _AmountDisplay extends StatelessWidget {
                 fontSize: 48,
                 fontWeight: FontWeight.w700,
                 letterSpacing: -0.02 * 48,
-                color: tokens.colors.textPrimary,
+                color: isEmpty
+                    ? tokens.colors.textSecondary
+                    : tokens.colors.textPrimary,
               ),
             ),
           ),
@@ -515,11 +625,16 @@ class _AmountDisplay extends StatelessWidget {
   }
 }
 
+/// Teclado 3x4. Las teclas miden hasta 56 y se separan 8, pero se encogen
+/// solas si la pantalla es pequeña para no desbordar.
 class _Keypad extends StatelessWidget {
   const new({required this.onKey});
 
   /// Tecla que borra el último dígito.
   static const String backspaceKey = '⌫';
+
+  static const double _gap = AppSpacing.sm;
+  static const double _verticalPadding = 4;
 
   static const List<String> _keys = [
     '1', '2', '3', //
@@ -532,23 +647,37 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8),
-      child: Column(
-        children: [
-          for (var row = 0; row < 4; row++)
-            Row(
-              children: [
-                for (var column = 0; column < 3; column++)
-                  Expanded(
-                    child: _KeyButton(
-                      label: _keys[row * 3 + column],
-                      onPressed: () => onKey(_keys[row * 3 + column]),
-                    ),
-                  ),
-              ],
-            ),
-        ],
+    const maxHeight = AppSizes.key * 4 + _gap * 3 + _verticalPadding * 2;
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxHeight: maxHeight),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: _gap,
+          vertical: _verticalPadding,
+        ),
+        child: Column(
+          children: [
+            for (var row = 0; row < 4; row++) ...[
+              if (row > 0) const SizedBox(height: _gap),
+              Expanded(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (var column = 0; column < 3; column++) ...[
+                      if (column > 0) const SizedBox(width: _gap),
+                      Expanded(
+                        child: _KeyButton(
+                          label: _keys[row * 3 + column],
+                          onPressed: () => onKey(_keys[row * 3 + column]),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -566,32 +695,69 @@ class _KeyButton extends StatelessWidget {
     final tokens = context.tokens;
     final radius = BorderRadius.circular(AppRadius.button);
     final isBackspace = label == _Keypad.backspaceKey;
-    return Padding(
-      padding: const EdgeInsets.all(4),
-      child: Material(
-        color: tokens.colors.card,
+    return Material(
+      color: tokens.colors.card,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onPressed,
         borderRadius: radius,
-        child: InkWell(
-          onTap: onPressed,
-          borderRadius: radius,
-          child: SizedBox(
-            height: AppSizes.key,
-            child: Center(
-              child: isBackspace
-                  ? Icon(
-                      Icons.backspace_outlined,
-                      color: tokens.colors.textPrimary,
-                    )
-                  : Text(
-                      label,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontSize: 22,
-                        fontWeight: FontWeight.w500,
-                      ),
-                    ),
-            ),
-          ),
+        child: Center(
+          child: isBackspace
+              ? Icon(Icons.backspace_outlined, color: tokens.colors.textPrimary)
+              : Text(
+                  label,
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w500,
+                  ),
+                ),
         ),
+      ),
+    );
+  }
+}
+
+/// Botón "Guardar" ancho, con el detalle de lo que falta debajo.
+class _SaveArea extends StatelessWidget {
+  const new({
+    required this.enabled,
+    required this.saving,
+    required this.missingText,
+    required this.onSave,
+  });
+
+  final bool enabled;
+  final bool saving;
+  final String? missingText;
+  final VoidCallback onSave;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final missing = missingText;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.screen,
+        AppSpacing.sm,
+        AppSpacing.screen,
+        12,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          FilledButton(
+            onPressed: enabled ? onSave : null,
+            child: Text(saving ? 'Guardando…' : 'Guardar'),
+          ),
+          if (missing != null) ...[
+            const SizedBox(height: 6),
+            Text(
+              missing,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
+          ],
+        ],
       ),
     );
   }

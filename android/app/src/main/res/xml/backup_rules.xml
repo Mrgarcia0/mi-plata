@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 o menos (API 30 y anteriores).
+     Excluye de la copia de seguridad automática el contenido de las
+     notificaciones capturadas y la lista de apps permitidas: son datos
+     privados que viven solo en este celular y no deben salir de él. -->
+<full-backup-content>
+    <exclude domain="file" path="captured_notifications.json" />
+    <exclude domain="sharedpref" path="mi_plata_notifications.xml" />
+</full-backup-content>

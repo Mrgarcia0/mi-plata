@@ -13,8 +13,7 @@ class MiPlataApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeModeProvider);
-    final seedColor = ref.watch(seedColorProvider);
+    final theme = ref.watch(appThemeProvider);
     final supabaseConfigured = ref.watch(supabaseConfiguredProvider);
 
     // Sin Supabase configurado no hay router: se explica cómo configurarlo.
@@ -23,14 +22,14 @@ class MiPlataApp extends ConsumerWidget {
         title: 'Mi plata',
         debugShowCheckedModeBanner: false,
         theme: buildAppTheme(
-          seedColor: seedColor,
+          accent: theme.accent,
           brightness: Brightness.light,
         ),
         darkTheme: buildAppTheme(
-          seedColor: seedColor,
+          accent: theme.accent,
           brightness: Brightness.dark,
         ),
-        themeMode: themeMode,
+        themeMode: theme.themeMode,
         locale: const Locale('es', 'CO'),
         supportedLocales: const [Locale('es', 'CO')],
         localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -43,12 +42,12 @@ class MiPlataApp extends ConsumerWidget {
     return MaterialApp.router(
       title: 'Mi plata',
       debugShowCheckedModeBanner: false,
-      theme: buildAppTheme(seedColor: seedColor, brightness: Brightness.light),
+      theme: buildAppTheme(accent: theme.accent, brightness: Brightness.light),
       darkTheme: buildAppTheme(
-        seedColor: seedColor,
+        accent: theme.accent,
         brightness: Brightness.dark,
       ),
-      themeMode: themeMode,
+      themeMode: theme.themeMode,
       locale: const Locale('es', 'CO'),
       supportedLocales: const [Locale('es', 'CO')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,

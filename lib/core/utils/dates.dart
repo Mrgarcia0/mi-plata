@@ -40,3 +40,16 @@ String formatDayLabelEs(DateTime date, {required DateTime now}) {
   }
   return formatLongDateEs(date);
 }
+
+/// El último día del mes al que pertenece [date].
+///
+/// Sirve para los meses de 28, 30 y 31 días: dejar el día 0 del mes siguiente
+/// es, justamente, el último día de este mes.
+DateTime lastDayOfMonth(DateTime date) =>
+    DateTime(date.year, date.month + 1, 0);
+
+/// Rótulo del último día del mes de [date], como "31 de diciembre".
+String formatMonthEndLabelEs(DateTime date) {
+  final last = lastDayOfMonth(date);
+  return '${last.day} de ${_monthNames[last.month - 1]}';
+}

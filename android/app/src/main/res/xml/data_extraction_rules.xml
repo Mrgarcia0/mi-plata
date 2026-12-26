@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+ (API 31+).
+     Excluye de la copia de seguridad en la nube (Google Drive) y de la
+     transferencia entre dispositivos el contenido de las notificaciones
+     capturadas y la lista de apps permitidas: son datos privados que viven
+     solo en este celular y no deben salir de él. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="captured_notifications.json" />
+        <exclude domain="sharedpref" path="mi_plata_notifications.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="captured_notifications.json" />
+        <exclude domain="sharedpref" path="mi_plata_notifications.xml" />
+    </device-transfer>
+</data-extraction-rules>

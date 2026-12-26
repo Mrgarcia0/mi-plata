@@ -1,5 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mi_plata/app/theme/app_shape.dart';
+import 'package:mi_plata/app/theme/app_tokens.dart';
+
 /// Se muestra cuando la app arranca sin las variables de Supabase.
 ///
 /// En vez de fallar, explica cómo configurarlas.
@@ -9,21 +12,18 @@ class SupabaseMissingScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final tokens = context.tokens;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Mi plata')),
       body: SafeArea(
         child: Padding(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(AppSpacing.screen),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(
-                Icons.cloud_off_outlined,
-                size: 48,
-                color: theme.colorScheme.primary,
-              ),
+              Icon(Icons.cloud_off_outlined, size: 48, color: tokens.accent),
               const SizedBox(height: 16),
               Text(
                 'Falta configurar Supabase',
@@ -41,8 +41,8 @@ class SupabaseMissingScreen extends StatelessWidget {
                 width: double.infinity,
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.surfaceContainerHighest,
-                  borderRadius: BorderRadius.circular(8),
+                  color: tokens.accentTint,
+                  borderRadius: BorderRadius.circular(AppRadius.field),
                 ),
                 child: Text(
                   'flutter run --dart-define-from-file=env.json',

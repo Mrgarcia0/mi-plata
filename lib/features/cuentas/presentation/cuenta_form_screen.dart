@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mi_plata/app/theme/app_shape.dart';
 import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
 import 'package:mi_plata/features/cuentas/domain/account.dart';
@@ -60,7 +61,7 @@ class _CuentaFormScreenState extends ConsumerState<CuentaFormScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(AppSpacing.screen),
           children: [
             TextFormField(
               controller: _nameController,

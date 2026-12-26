@@ -2,12 +2,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'package:mi_plata/app/theme/app_tokens.dart';
 import 'package:mi_plata/features/auth/application/auth_providers.dart';
 import 'package:mi_plata/features/auth/presentation/codigo_screen.dart';
 import 'package:mi_plata/features/auth/presentation/entrar_screen.dart';
 import 'package:mi_plata/features/cuentas/domain/account.dart';
 import 'package:mi_plata/features/cuentas/presentation/cuenta_form_screen.dart';
 import 'package:mi_plata/features/cuentas/presentation/cuentas_screen.dart';
+import 'package:mi_plata/features/deteccion/presentation/capturadas_screen.dart';
+import 'package:mi_plata/features/deteccion/presentation/deteccion_screen.dart';
+import 'package:mi_plata/features/deteccion/presentation/privacidad_screen.dart';
 import 'package:mi_plata/features/inicio/presentation/inicio_screen.dart';
 import 'package:mi_plata/features/metas/presentation/metas_screen.dart';
 import 'package:mi_plata/features/mi_app/presentation/mi_app_screen.dart';
@@ -46,6 +50,15 @@ abstract final class AppRoutes {
 
   /// Registro rápido (recibe un movimiento en `extra` para editarlo).
   static const String anotar = '/anotar';
+
+  /// Detección automática de gastos e ingresos (beta).
+  static const String deteccion = '/deteccion';
+
+  /// Aviso de privacidad de la detección automática.
+  static const String deteccionPrivacidad = '/deteccion/privacidad';
+
+  /// Notificaciones capturadas (para revisar ejemplos reales).
+  static const String deteccionCapturadas = '/deteccion/capturadas';
 
   /// Rutas a las que se entra sin sesión.
   static const Set<String> sinSesion = {entrar, codigo};
@@ -157,6 +170,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           );
         },
       ),
+      GoRoute(
+        path: AppRoutes.deteccion,
+        builder: (context, state) => const DeteccionScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.deteccionPrivacidad,
+        builder: (context, state) => const PrivacidadScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.deteccionCapturadas,
+        builder: (context, state) => const CapturadasScreen(),
+      ),
     ],
   );
 });
@@ -174,31 +199,37 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       body: navigationShell,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: navigationShell.goBranch,
-        destinations: const [
-          NavigationDestination(
-            icon: Icon(Icons.home_outlined),
-            selectedIcon: Icon(Icons.home),
-            label: 'Inicio',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.swap_horiz_outlined),
-            selectedIcon: Icon(Icons.swap_horiz),
-            label: 'Movimientos',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.flag_outlined),
-            selectedIcon: Icon(Icons.flag),
-            label: 'Metas',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Mi app',
-          ),
-        ],
+      bottomNavigationBar: DecoratedBox(
+        decoration: BoxDecoration(
+          color: context.tokens.colors.card,
+          border: Border(top: BorderSide(color: context.tokens.colors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: navigationShell.currentIndex,
+          onDestinationSelected: navigationShell.goBranch,
+          destinations: const [
+            NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home),
+              label: 'Inicio',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.swap_horiz_outlined),
+              selectedIcon: Icon(Icons.swap_horiz),
+              label: 'Movimientos',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.flag_outlined),
+              selectedIcon: Icon(Icons.flag),
+              label: 'Metas',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Mi app',
+            ),
+          ],
+        ),
       ),
     );
   }

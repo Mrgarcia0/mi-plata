@@ -88,3 +88,30 @@ Map<String, dynamic> categoryRow({
   'parent_id': parentId,
   'archived': archived,
 };
+
+/// Fila de la tabla `shortcuts` como la devuelve Supabase.
+Map<String, dynamic> shortcutRow({
+  String id = 'sc-1',
+  String userId = 'u-1',
+  String name = 'Café',
+  String direction = 'gasto',
+  int? amount = 3500,
+  String? categoryId,
+  String? accountId = 'acc-1',
+  String? icon,
+  int position = 0,
+  int useCount = 0,
+  String? lastUsedAt,
+}) => {
+  'id': id,
+  'user_id': userId,
+  'name': name,
+  'direction': direction,
+  'amount': amount,
+  'category_id': categoryId,
+  'account_id': accountId,
+  'icon': icon,
+  'position': position,
+  'use_count': useCount,
+  'last_used_at': lastUsedAt,
+};

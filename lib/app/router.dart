@@ -9,6 +9,9 @@ import 'package:mi_plata/features/auth/presentation/entrar_screen.dart';
 import 'package:mi_plata/features/cuentas/domain/account.dart';
 import 'package:mi_plata/features/cuentas/presentation/cuenta_form_screen.dart';
 import 'package:mi_plata/features/cuentas/presentation/cuentas_screen.dart';
+import 'package:mi_plata/features/deteccion/presentation/capturadas_screen.dart';
+import 'package:mi_plata/features/deteccion/presentation/deteccion_screen.dart';
+import 'package:mi_plata/features/deteccion/presentation/privacidad_screen.dart';
 import 'package:mi_plata/features/inicio/presentation/inicio_screen.dart';
 import 'package:mi_plata/features/metas/presentation/metas_screen.dart';
 import 'package:mi_plata/features/mi_app/presentation/mi_app_screen.dart';
@@ -47,6 +50,15 @@ abstract final class AppRoutes {
 
   /// Registro rápido (recibe un movimiento en `extra` para editarlo).
   static const String anotar = '/anotar';
+
+  /// Detección automática de gastos e ingresos (beta).
+  static const String deteccion = '/deteccion';
+
+  /// Aviso de privacidad de la detección automática.
+  static const String deteccionPrivacidad = '/deteccion/privacidad';
+
+  /// Notificaciones capturadas (para revisar ejemplos reales).
+  static const String deteccionCapturadas = '/deteccion/capturadas';
 
   /// Rutas a las que se entra sin sesión.
   static const Set<String> sinSesion = {entrar, codigo};
@@ -157,6 +169,18 @@ final routerProvider = Provider<GoRouter>((ref) {
             transaction: transaction is Transaction ? transaction : null,
           );
         },
+      ),
+      GoRoute(
+        path: AppRoutes.deteccion,
+        builder: (context, state) => const DeteccionScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.deteccionPrivacidad,
+        builder: (context, state) => const PrivacidadScreen(),
+      ),
+      GoRoute(
+        path: AppRoutes.deteccionCapturadas,
+        builder: (context, state) => const CapturadasScreen(),
       ),
     ],
   );

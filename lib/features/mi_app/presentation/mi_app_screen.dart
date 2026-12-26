@@ -124,6 +124,24 @@ class MiAppScreen extends ConsumerWidget {
               ],
             ),
           ),
+          const SizedBox(height: AppSpacing.md),
+          _Section(
+            title: 'Detección automática',
+            child: Material(
+              type: MaterialType.transparency,
+              child: ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: const Icon(Icons.notifications_active_outlined),
+                title: const Text('Detección automática (beta)'),
+                subtitle: const Text(
+                  'Lee las notificaciones de tus bancos para detectar gastos '
+                  'e ingresos.',
+                ),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => context.push(AppRoutes.deteccion),
+              ),
+            ),
+          ),
         ],
       ),
     );

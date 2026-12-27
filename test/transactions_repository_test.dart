@@ -11,7 +11,10 @@ void main() {
   late MockSupabaseGateway gateway;
   late SupabaseTransactionsRepository repository;
 
-  setUpAll(() => registerFallbackValue(<String, dynamic>{}));
+  setUpAll(() {
+    registerFallbackValue(<String, dynamic>{});
+    registerFallbackValue(<Map<String, dynamic>>[]);
+  });
 
   setUp(() {
     gateway = MockSupabaseGateway();
@@ -185,6 +188,165 @@ void main() {
                   .single
               as Map<String, dynamic>;
       expect(values, {'deleted_at': null});
+    });
+  });
+
+  group('upsertDetectedTransaction', () {
+    test('hace upsert ignorando duplicados y sin títulos ni textos', () async {
+      when(
+        () => gateway.upsert(
+          'transactions',
+          any(),
+          onConflict: 'user_id,external_ref',
+          ignoreDuplicates: true,
+        ),
+      ).thenAnswer((_) async {});
+      final occurredAt = DateTime.utc(2026, 12, 22, 15, 6);
+
+      await repository.upsertDetectedTransaction(
+        accountId: 'a1',
+        amount: 2000,
+        direction: MovementDirection.gasto,
+        occurredAt: occurredAt,
+        externalRef: 'nequi-enviada',
+        merchant: 'Tienda',
+        cardLast4: '1234',
+        transferGroupId: 'grp-1',
+      );
+
+      final rows =
+          verify(
+                () => gateway.upsert(
+                  'transactions',
+                  captureAny(),
+                  onConflict: 'user_id,external_ref',
+                  ignoreDuplicates: true,
+                ),
+              ).captured.single
+              as List<Map<String, dynamic>>;
+      final row = rows.single;
+      expect(row['account_id'], 'a1');
+      expect(row['amount'], 2000);
+      expect(row['direction'], 'gasto');
+      expect(row['occurred_at'], occurredAt.toIso8601String());
+      expect(row['merchant'], 'Tienda');
+      expect(row['source'], 'notificacion');
+      expect(row['status'], 'pendiente');
+      expect(row['external_ref'], 'nequi-enviada');
+      expect(row['card_last4'], '1234');
+      expect(row['transfer_group_id'], 'grp-1');
+      // Privacidad: nunca van el texto ni el título de la notificación.
+      expect(row.keys, isNot(contains('note')));
+      expect(row.keys, isNot(contains('title')));
+      expect(row.keys, isNot(contains('text')));
+    });
+  });
+
+  group('confirmDetectedTransaction', () {
+    test('pasa a confirmado con la categoría y la cuenta que vengan', () async {
+      when(() => gateway.updateById('transactions', 't1', any()))
+          .thenAnswer((_) async {});
+
+      await repository.confirmDetectedTransaction(
+        id: 't1',
+        categoryId: 'c1',
+        accountId: 'a2',
+      );
+
+      final values =
+          verify(() => gateway.updateById('transactions', 't1', captureAny()))
+                  .captured
+                  .single
+              as Map<String, dynamic>;
+      expect(values, {
+        'status': 'confirmado',
+        'category_id': 'c1',
+        'account_id': 'a2',
+      });
+    });
+
+    test('sin categoría ni cuenta solo cambia el estado', () async {
+      when(() => gateway.updateById('transactions', 't1', any()))
+          .thenAnswer((_) async {});
+
+      await repository.confirmDetectedTransaction(id: 't1');
+
+      final values =
+          verify(() => gateway.updateById('transactions', 't1', captureAny()))
+                  .captured
+                  .single
+              as Map<String, dynamic>;
+      expect(values, {'status': 'confirmado'});
+    });
+  });
+
+  group('discardDetectedTransaction', () {
+    test('pasa a descartado', () async {
+      when(() => gateway.updateById('transactions', 't1', any()))
+          .thenAnswer((_) async {});
+
+      await repository.discardDetectedTransaction('t1');
+
+      final values =
+          verify(() => gateway.updateById('transactions', 't1', captureAny()))
+                  .captured
+                  .single
+              as Map<String, dynamic>;
+      expect(values, {'status': 'descartado'});
+    });
+  });
+
+  group('confirmTransferGroup', () {
+    test('confirma las dos patas del grupo', () async {
+      when(
+        () => gateway.updateWhere(
+          'transactions',
+          'transfer_group_id',
+          'g1',
+          any(),
+        ),
+      ).thenAnswer((_) async {});
+
+      await repository.confirmTransferGroup(groupId: 'g1', categoryId: 'c1');
+
+      final values =
+          verify(
+                () => gateway.updateWhere(
+                  'transactions',
+                  'transfer_group_id',
+                  'g1',
+                  captureAny(),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(values, {'status': 'confirmado', 'category_id': 'c1'});
+    });
+  });
+
+  group('discardTransferGroup', () {
+    test('descarta las dos patas del grupo', () async {
+      when(
+        () => gateway.updateWhere(
+          'transactions',
+          'transfer_group_id',
+          'g1',
+          any(),
+        ),
+      ).thenAnswer((_) async {});
+
+      await repository.discardTransferGroup('g1');
+
+      final values =
+          verify(
+                () => gateway.updateWhere(
+                  'transactions',
+                  'transfer_group_id',
+                  'g1',
+                  captureAny(),
+                ),
+              ).captured.single
+              as Map<String, dynamic>;
+      expect(values, {'status': 'descartado'});
     });
   });
 }

@@ -17,6 +17,7 @@ Map<String, dynamic> accountRow({
   String? last4,
   int openingBalance = 0,
   bool archived = false,
+  String? notificationPackage,
 }) => {
   'id': id,
   'user_id': userId,
@@ -26,6 +27,7 @@ Map<String, dynamic> accountRow({
   'last4': last4,
   'opening_balance': openingBalance,
   'archived': archived,
+  'notification_package': notificationPackage,
 };
 
 /// Fila de la vista `account_balances`.
@@ -54,6 +56,9 @@ Map<String, dynamic> transactionRow({
   String? note,
   String source = 'manual',
   String status = 'confirmado',
+  String? externalRef,
+  String? transferGroupId,
+  String? cardLast4,
 }) => {
   'id': id,
   'user_id': userId,
@@ -66,6 +71,9 @@ Map<String, dynamic> transactionRow({
   'note': note,
   'source': source,
   'status': status,
+  'external_ref': externalRef,
+  'transfer_group_id': transferGroupId,
+  'card_last4': cardLast4,
 };
 
 /// Fila de la tabla `categories`.

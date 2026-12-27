@@ -34,6 +34,23 @@ abstract interface class SupabaseGateway {
 
   /// UPDATE de la fila con [id], sin devolver la fila.
   Future<void> updateById(String table, String id, Map<String, dynamic> values);
+
+  /// UPDATE de las filas que cumplan `column = value`, sin devolver nada.
+  Future<void> updateWhere(
+    String table,
+    String column,
+    Object value,
+    Map<String, dynamic> values,
+  );
+
+  /// UPSERT de [rows]: inserta las que falten y, con [ignoreDuplicates],
+  /// ignora las que choquen con [onConflict] en vez de actualizarlas.
+  Future<void> upsert(
+    String table,
+    List<Map<String, dynamic>> rows, {
+    required String onConflict,
+    bool ignoreDuplicates = false,
+  });
 }
 
 /// Implementación real sobre un [SupabaseClient].
@@ -82,5 +99,31 @@ class SupabaseClientGateway implements SupabaseGateway {
     Map<String, dynamic> values,
   ) async {
     await _client.from(table).update(values).eq('id', id);
+  }
+
+  @override
+  Future<void> updateWhere(
+    String table,
+    String column,
+    Object value,
+    Map<String, dynamic> values,
+  ) async {
+    await _client.from(table).update(values).eq(column, value);
+  }
+
+  @override
+  Future<void> upsert(
+    String table,
+    List<Map<String, dynamic>> rows, {
+    required String onConflict,
+    bool ignoreDuplicates = false,
+  }) async {
+    await _client
+        .from(table)
+        .upsert(
+          rows,
+          onConflict: onConflict,
+          ignoreDuplicates: ignoreDuplicates,
+        );
   }
 }

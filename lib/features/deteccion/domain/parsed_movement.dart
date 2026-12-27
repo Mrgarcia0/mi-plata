@@ -2,6 +2,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 
 part 'parsed_movement.freezed.dart';
+part 'parsed_movement.g.dart';
 
 /// Qué clase de movimiento se alcanzó a entender en una notificación.
 ///
@@ -63,7 +64,12 @@ String movementKindToJson(MovementKind kind) => switch (kind) {
 @freezed
 abstract class ParsedMovement with _$ParsedMovement {
   const factory({
+    @JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson)
     required MovementKind kind,
+    @JsonKey(
+      fromJson: movementDirectionFromJson,
+      toJson: movementDirectionToJson,
+    )
     required MovementDirection direction,
     required int amount,
     required String sourceApp,
@@ -76,4 +82,6 @@ abstract class ParsedMovement with _$ParsedMovement {
     String? last4,
     String? destinationApp,
   }) = _ParsedMovement;
+
+  factory fromJson(Map<String, dynamic> json) => _$ParsedMovementFromJson(json);
 }

@@ -22,6 +22,9 @@ _Transaction _$TransactionFromJson(Map<String, dynamic> json) => _Transaction(
   status:
       $enumDecodeNullable(_$TransactionStatusEnumMap, json['status']) ??
       TransactionStatus.confirmado,
+  externalRef: json['external_ref'] as String?,
+  transferGroupId: json['transfer_group_id'] as String?,
+  cardLast4: json['card_last4'] as String?,
 );
 
 Map<String, dynamic> _$TransactionToJson(_Transaction instance) =>
@@ -37,6 +40,9 @@ Map<String, dynamic> _$TransactionToJson(_Transaction instance) =>
       'note': instance.note,
       'source': _$TransactionSourceEnumMap[instance.source]!,
       'status': _$TransactionStatusEnumMap[instance.status]!,
+      'external_ref': instance.externalRef,
+      'transfer_group_id': instance.transferGroupId,
+      'card_last4': instance.cardLast4,
     };
 
 const _$TransactionSourceEnumMap = {

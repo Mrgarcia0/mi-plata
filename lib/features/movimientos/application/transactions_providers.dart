@@ -3,6 +3,7 @@ import 'package:mi_plata/core/data/supabase_gateway.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_repository.dart';
+import 'package:mi_plata/features/movimientos/domain/pending_item.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -16,8 +17,17 @@ final transactionsRepositoryProvider = Provider<TransactionsRepository>(
 /// Lista y modifica los movimientos del usuario.
 class TransactionsController extends AsyncNotifier<List<Transaction>> {
   @override
-  Future<List<Transaction>> build() =>
-      ref.watch(transactionsRepositoryProvider).fetchTransactions();
+  Future<List<Transaction>> build() async {
+    final transactions = await ref
+        .watch(transactionsRepositoryProvider)
+        .fetchTransactions();
+    // Los descartados no se muestran en ninguna lista.
+    return transactions
+        .where(
+          (transaction) => transaction.status != TransactionStatus.descartado,
+        )
+        .toList();
+  }
 
   /// Guarda un movimiento anotado a mano y refresca listas y saldos.
   Future<void> create({
@@ -81,6 +91,46 @@ class TransactionsController extends AsyncNotifier<List<Transaction>> {
     _refresh();
   }
 
+  /// Confirma un pendiente y refresca listas y saldos.
+  ///
+  /// Con [groupId] confirma las dos patas de una transferencia a la vez; si no,
+  /// confirma el movimiento [id]. [categoryId] y [accountId] son opcionales.
+  Future<void> confirmPending({
+    String? id,
+    String? groupId,
+    String? categoryId,
+    String? accountId,
+  }) async {
+    final repository = ref.read(transactionsRepositoryProvider);
+    if (groupId != null) {
+      await repository.confirmTransferGroup(
+        groupId: groupId,
+        categoryId: categoryId,
+      );
+    } else if (id != null) {
+      await repository.confirmDetectedTransaction(
+        id: id,
+        categoryId: categoryId,
+        accountId: accountId,
+      );
+    }
+    _refresh();
+  }
+
+  /// Descarta un pendiente y refresca listas y saldos.
+  ///
+  /// Con [groupId] descarta las dos patas de una transferencia a la vez; si no,
+  /// descarta el movimiento [id].
+  Future<void> discardPending({String? id, String? groupId}) async {
+    final repository = ref.read(transactionsRepositoryProvider);
+    if (groupId != null) {
+      await repository.discardTransferGroup(groupId);
+    } else if (id != null) {
+      await repository.discardDetectedTransaction(id);
+    }
+    _refresh();
+  }
+
   void _refresh() {
     ref
       ..invalidateSelf()
@@ -112,4 +162,17 @@ final lastUsedAccountIdProvider = Provider<String?>((ref) {
   final transactions =
       ref.watch(transactionsProvider).value ?? const <Transaction>[];
   return transactions.isEmpty ? null : transactions.first.accountId;
+});
+
+/// Los movimientos pendientes de confirmar, de la más reciente a la más vieja.
+///
+/// Las dos patas de una misma transferencia entre cuentas propias quedan juntas
+/// en un solo [PendingItem].
+final pendingTransactionsProvider = Provider<List<PendingItem>>((ref) {
+  final transactions =
+      ref.watch(transactionsProvider).value ?? const <Transaction>[];
+  final pending = transactions
+      .where((transaction) => transaction.status == TransactionStatus.pendiente)
+      .toList();
+  return groupPending(pending);
 });

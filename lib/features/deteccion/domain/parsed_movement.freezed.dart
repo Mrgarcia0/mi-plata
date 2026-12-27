@@ -12,16 +12,19 @@ part of 'parsed_movement.dart';
 // GENERATED CODE - DO NOT MODIFY BY HAND
 // dart format off
 T _$identity<T>(T value) => value;
+
 /// @nodoc
 mixin _$ParsedMovement {
 
- MovementKind get kind; MovementDirection get direction; int get amount; String get sourceApp; String get sourceLabel; DateTime get postedAt; double get confidence; String get notificationId; String? get merchant; String? get counterparty; String? get last4; String? get destinationApp;
+@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson) MovementKind get kind;@JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection get direction; int get amount; String get sourceApp; String get sourceLabel; DateTime get postedAt; double get confidence; String get notificationId; String? get merchant; String? get counterparty; String? get last4; String? get destinationApp;
 /// Create a copy of ParsedMovement
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
 @pragma('vm:prefer-inline')
 $ParsedMovementCopyWith<ParsedMovement> get copyWith => _$ParsedMovementCopyWithImpl<ParsedMovement>(this as ParsedMovement, _$identity);
 
+  /// Serializes this ParsedMovement to a JSON map.
+  Map<String, dynamic> toJson();
 
 
 @override
@@ -30,7 +33,7 @@ bool operator ==(Object other) {
   return identical(this, other) || (other.runtimeType == runtimeType&&other is ParsedMovement&&(identical(other.kind, _this.kind) || other.kind == _this.kind)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.sourceApp, _this.sourceApp) || other.sourceApp == _this.sourceApp)&&(identical(other.sourceLabel, _this.sourceLabel) || other.sourceLabel == _this.sourceLabel)&&(identical(other.postedAt, _this.postedAt) || other.postedAt == _this.postedAt)&&(identical(other.confidence, _this.confidence) || other.confidence == _this.confidence)&&(identical(other.notificationId, _this.notificationId) || other.notificationId == _this.notificationId)&&(identical(other.merchant, _this.merchant) || other.merchant == _this.merchant)&&(identical(other.counterparty, _this.counterparty) || other.counterparty == _this.counterparty)&&(identical(other.last4, _this.last4) || other.last4 == _this.last4)&&(identical(other.destinationApp, _this.destinationApp) || other.destinationApp == _this.destinationApp));
 }
 
-
+@JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as ParsedMovement;
@@ -51,7 +54,7 @@ abstract mixin class $ParsedMovementCopyWith<$Res>  {
   factory $ParsedMovementCopyWith(ParsedMovement value, $Res Function(ParsedMovement) _then) = _$ParsedMovementCopyWithImpl;
 @useResult
 $Res call({
- MovementKind kind, MovementDirection direction, int amount, String sourceApp, String sourceLabel, DateTime postedAt, double confidence, String notificationId, String? merchant, String? counterparty, String? last4, String? destinationApp
+@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson) MovementKind kind,@JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection direction, int amount, String sourceApp, String sourceLabel, DateTime postedAt, double confidence, String notificationId, String? merchant, String? counterparty, String? last4, String? destinationApp
 });
 
 
@@ -167,7 +170,7 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( MovementKind kind,  MovementDirection direction,  int amount,  String sourceApp,  String sourceLabel,  DateTime postedAt,  double confidence,  String notificationId,  String? merchant,  String? counterparty,  String? last4,  String? destinationApp)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function(@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson)  MovementKind kind, @JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction,  int amount,  String sourceApp,  String sourceLabel,  DateTime postedAt,  double confidence,  String notificationId,  String? merchant,  String? counterparty,  String? last4,  String? destinationApp)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _ParsedMovement() when $default != null:
 return $default(_that.kind,_that.direction,_that.amount,_that.sourceApp,_that.sourceLabel,_that.postedAt,_that.confidence,_that.notificationId,_that.merchant,_that.counterparty,_that.last4,_that.destinationApp);case _:
@@ -188,7 +191,7 @@ return $default(_that.kind,_that.direction,_that.amount,_that.sourceApp,_that.so
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( MovementKind kind,  MovementDirection direction,  int amount,  String sourceApp,  String sourceLabel,  DateTime postedAt,  double confidence,  String notificationId,  String? merchant,  String? counterparty,  String? last4,  String? destinationApp)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function(@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson)  MovementKind kind, @JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction,  int amount,  String sourceApp,  String sourceLabel,  DateTime postedAt,  double confidence,  String notificationId,  String? merchant,  String? counterparty,  String? last4,  String? destinationApp)  $default,) {final _that = this;
 switch (_that) {
 case _ParsedMovement():
 return $default(_that.kind,_that.direction,_that.amount,_that.sourceApp,_that.sourceLabel,_that.postedAt,_that.confidence,_that.notificationId,_that.merchant,_that.counterparty,_that.last4,_that.destinationApp);case _:
@@ -208,7 +211,7 @@ return $default(_that.kind,_that.direction,_that.amount,_that.sourceApp,_that.so
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( MovementKind kind,  MovementDirection direction,  int amount,  String sourceApp,  String sourceLabel,  DateTime postedAt,  double confidence,  String notificationId,  String? merchant,  String? counterparty,  String? last4,  String? destinationApp)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function(@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson)  MovementKind kind, @JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction,  int amount,  String sourceApp,  String sourceLabel,  DateTime postedAt,  double confidence,  String notificationId,  String? merchant,  String? counterparty,  String? last4,  String? destinationApp)?  $default,) {final _that = this;
 switch (_that) {
 case _ParsedMovement() when $default != null:
 return $default(_that.kind,_that.direction,_that.amount,_that.sourceApp,_that.sourceLabel,_that.postedAt,_that.confidence,_that.notificationId,_that.merchant,_that.counterparty,_that.last4,_that.destinationApp);case _:
@@ -220,14 +223,14 @@ return $default(_that.kind,_that.direction,_that.amount,_that.sourceApp,_that.so
 }
 
 /// @nodoc
-
+@JsonSerializable()
 
 class _ParsedMovement implements ParsedMovement {
-  const _ParsedMovement({required this.kind, required this.direction, required this.amount, required this.sourceApp, required this.sourceLabel, required this.postedAt, required this.confidence, required this.notificationId, this.merchant, this.counterparty, this.last4, this.destinationApp});
-  
+  const _ParsedMovement({@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson) required this.kind, @JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) required this.direction, required this.amount, required this.sourceApp, required this.sourceLabel, required this.postedAt, required this.confidence, required this.notificationId, this.merchant, this.counterparty, this.last4, this.destinationApp});
+  factory _ParsedMovement.fromJson(Map<String, dynamic> json) => _$ParsedMovementFromJson(json);
 
-@override final  MovementKind kind;
-@override final  MovementDirection direction;
+@override@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson) final  MovementKind kind;
+@override@JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) final  MovementDirection direction;
 @override final  int amount;
 @override final  String sourceApp;
 @override final  String sourceLabel;
@@ -245,14 +248,17 @@ class _ParsedMovement implements ParsedMovement {
 @pragma('vm:prefer-inline')
 _$ParsedMovementCopyWith<_ParsedMovement> get copyWith => __$ParsedMovementCopyWithImpl<_ParsedMovement>(this, _$identity);
 
-
+@override
+Map<String, dynamic> toJson() {
+  return _$ParsedMovementToJson(this, );
+}
 
 @override
 bool operator ==(Object other) {
     return identical(this, other) || (other.runtimeType == runtimeType&&other is _ParsedMovement&&(identical(other.kind, kind) || other.kind == kind)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.sourceApp, sourceApp) || other.sourceApp == sourceApp)&&(identical(other.sourceLabel, sourceLabel) || other.sourceLabel == sourceLabel)&&(identical(other.postedAt, postedAt) || other.postedAt == postedAt)&&(identical(other.confidence, confidence) || other.confidence == confidence)&&(identical(other.notificationId, notificationId) || other.notificationId == notificationId)&&(identical(other.merchant, merchant) || other.merchant == merchant)&&(identical(other.counterparty, counterparty) || other.counterparty == counterparty)&&(identical(other.last4, last4) || other.last4 == last4)&&(identical(other.destinationApp, destinationApp) || other.destinationApp == destinationApp));
 }
 
-
+@JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
     return Object.hash(runtimeType,kind,direction,amount,sourceApp,sourceLabel,postedAt,confidence,notificationId,merchant,counterparty,last4,destinationApp);
@@ -271,7 +277,7 @@ abstract mixin class _$ParsedMovementCopyWith<$Res> implements $ParsedMovementCo
   factory _$ParsedMovementCopyWith(_ParsedMovement value, $Res Function(_ParsedMovement) _then) = __$ParsedMovementCopyWithImpl;
 @override @useResult
 $Res call({
- MovementKind kind, MovementDirection direction, int amount, String sourceApp, String sourceLabel, DateTime postedAt, double confidence, String notificationId, String? merchant, String? counterparty, String? last4, String? destinationApp
+@JsonKey(fromJson: movementKindFromJson, toJson: movementKindToJson) MovementKind kind,@JsonKey(fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection direction, int amount, String sourceApp, String sourceLabel, DateTime postedAt, double confidence, String notificationId, String? merchant, String? counterparty, String? last4, String? destinationApp
 });
 
 

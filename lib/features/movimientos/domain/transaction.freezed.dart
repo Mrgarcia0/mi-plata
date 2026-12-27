@@ -16,7 +16,7 @@ T _$identity<T>(T value) => value;
 /// @nodoc
 mixin _$Transaction {
 
- String get id;@JsonKey(name: 'user_id') String get userId;@JsonKey(name: 'account_id') String get accountId; int get amount;@JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection get direction;@JsonKey(name: 'occurred_at') DateTime get occurredAt;@JsonKey(name: 'category_id') String? get categoryId; String? get merchant; String? get note; TransactionSource get source; TransactionStatus get status;
+ String get id;@JsonKey(name: 'user_id') String get userId;@JsonKey(name: 'account_id') String get accountId; int get amount;@JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection get direction;@JsonKey(name: 'occurred_at') DateTime get occurredAt;@JsonKey(name: 'category_id') String? get categoryId; String? get merchant; String? get note; TransactionSource get source; TransactionStatus get status;@JsonKey(name: 'external_ref') String? get externalRef;@JsonKey(name: 'transfer_group_id') String? get transferGroupId;@JsonKey(name: 'card_last4') String? get cardLast4;
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
 @JsonKey(includeFromJson: false, includeToJson: false)
@@ -30,20 +30,20 @@ $TransactionCopyWith<Transaction> get copyWith => _$TransactionCopyWithImpl<Tran
 @override
 bool operator ==(Object other) {
   final _this = this as Transaction;
-  return identical(this, other) || (other.runtimeType == runtimeType&&other is Transaction&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.occurredAt, _this.occurredAt) || other.occurredAt == _this.occurredAt)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.merchant, _this.merchant) || other.merchant == _this.merchant)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.status, _this.status) || other.status == _this.status));
+  return identical(this, other) || (other.runtimeType == runtimeType&&other is Transaction&&(identical(other.id, _this.id) || other.id == _this.id)&&(identical(other.userId, _this.userId) || other.userId == _this.userId)&&(identical(other.accountId, _this.accountId) || other.accountId == _this.accountId)&&(identical(other.amount, _this.amount) || other.amount == _this.amount)&&(identical(other.direction, _this.direction) || other.direction == _this.direction)&&(identical(other.occurredAt, _this.occurredAt) || other.occurredAt == _this.occurredAt)&&(identical(other.categoryId, _this.categoryId) || other.categoryId == _this.categoryId)&&(identical(other.merchant, _this.merchant) || other.merchant == _this.merchant)&&(identical(other.note, _this.note) || other.note == _this.note)&&(identical(other.source, _this.source) || other.source == _this.source)&&(identical(other.status, _this.status) || other.status == _this.status)&&(identical(other.externalRef, _this.externalRef) || other.externalRef == _this.externalRef)&&(identical(other.transferGroupId, _this.transferGroupId) || other.transferGroupId == _this.transferGroupId)&&(identical(other.cardLast4, _this.cardLast4) || other.cardLast4 == _this.cardLast4));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
   final _this = this as Transaction;
-  return Object.hash(runtimeType,_this.id,_this.userId,_this.accountId,_this.amount,_this.direction,_this.occurredAt,_this.categoryId,_this.merchant,_this.note,_this.source,_this.status);
+  return Object.hash(runtimeType,_this.id,_this.userId,_this.accountId,_this.amount,_this.direction,_this.occurredAt,_this.categoryId,_this.merchant,_this.note,_this.source,_this.status,_this.externalRef,_this.transferGroupId,_this.cardLast4);
 }
 
 @override
 String toString() {
   final _this = this as Transaction;
-  return 'Transaction(id: ${_this.id}, userId: ${_this.userId}, accountId: ${_this.accountId}, amount: ${_this.amount}, direction: ${_this.direction}, occurredAt: ${_this.occurredAt}, categoryId: ${_this.categoryId}, merchant: ${_this.merchant}, note: ${_this.note}, source: ${_this.source}, status: ${_this.status})';
+  return 'Transaction(id: ${_this.id}, userId: ${_this.userId}, accountId: ${_this.accountId}, amount: ${_this.amount}, direction: ${_this.direction}, occurredAt: ${_this.occurredAt}, categoryId: ${_this.categoryId}, merchant: ${_this.merchant}, note: ${_this.note}, source: ${_this.source}, status: ${_this.status}, externalRef: ${_this.externalRef}, transferGroupId: ${_this.transferGroupId}, cardLast4: ${_this.cardLast4})';
 }
 
 
@@ -54,7 +54,7 @@ abstract mixin class $TransactionCopyWith<$Res>  {
   factory $TransactionCopyWith(Transaction value, $Res Function(Transaction) _then) = _$TransactionCopyWithImpl;
 @useResult
 $Res call({
- String id,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'account_id') String accountId, int amount,@JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection direction,@JsonKey(name: 'occurred_at') DateTime occurredAt,@JsonKey(name: 'category_id') String? categoryId, String? merchant, String? note, TransactionSource source, TransactionStatus status
+ String id,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'account_id') String accountId, int amount,@JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection direction,@JsonKey(name: 'occurred_at') DateTime occurredAt,@JsonKey(name: 'category_id') String? categoryId, String? merchant, String? note, TransactionSource source, TransactionStatus status,@JsonKey(name: 'external_ref') String? externalRef,@JsonKey(name: 'transfer_group_id') String? transferGroupId,@JsonKey(name: 'card_last4') String? cardLast4
 });
 
 
@@ -71,7 +71,7 @@ class _$TransactionCopyWithImpl<$Res>
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
-@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? accountId = null,Object? amount = null,Object? direction = null,Object? occurredAt = null,Object? categoryId = freezed,Object? merchant = freezed,Object? note = freezed,Object? source = null,Object? status = null,}) {
+@pragma('vm:prefer-inline') @override $Res call({Object? id = null,Object? userId = null,Object? accountId = null,Object? amount = null,Object? direction = null,Object? occurredAt = null,Object? categoryId = freezed,Object? merchant = freezed,Object? note = freezed,Object? source = null,Object? status = null,Object? externalRef = freezed,Object? transferGroupId = freezed,Object? cardLast4 = freezed,}) {
   return _then(Transaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -84,7 +84,10 @@ as String?,merchant: freezed == merchant ? _self.merchant : merchant // ignore: 
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as TransactionSource,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as TransactionStatus,
+as TransactionStatus,externalRef: freezed == externalRef ? _self.externalRef : externalRef // ignore: cast_nullable_to_non_nullable
+as String?,transferGroupId: freezed == transferGroupId ? _self.transferGroupId : transferGroupId // ignore: cast_nullable_to_non_nullable
+as String?,cardLast4: freezed == cardLast4 ? _self.cardLast4 : cardLast4 // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 
@@ -169,10 +172,10 @@ return $default(_that);case _:
 /// }
 /// ```
 
-@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'account_id')  String accountId,  int amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction, @JsonKey(name: 'occurred_at')  DateTime occurredAt, @JsonKey(name: 'category_id')  String? categoryId,  String? merchant,  String? note,  TransactionSource source,  TransactionStatus status)?  $default,{required TResult orElse(),}) {final _that = this;
+@optionalTypeArgs TResult maybeWhen<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'account_id')  String accountId,  int amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction, @JsonKey(name: 'occurred_at')  DateTime occurredAt, @JsonKey(name: 'category_id')  String? categoryId,  String? merchant,  String? note,  TransactionSource source,  TransactionStatus status, @JsonKey(name: 'external_ref')  String? externalRef, @JsonKey(name: 'transfer_group_id')  String? transferGroupId, @JsonKey(name: 'card_last4')  String? cardLast4)?  $default,{required TResult orElse(),}) {final _that = this;
 switch (_that) {
 case _Transaction() when $default != null:
-return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.direction,_that.occurredAt,_that.categoryId,_that.merchant,_that.note,_that.source,_that.status);case _:
+return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.direction,_that.occurredAt,_that.categoryId,_that.merchant,_that.note,_that.source,_that.status,_that.externalRef,_that.transferGroupId,_that.cardLast4);case _:
   return orElse();
 
 }
@@ -190,10 +193,10 @@ return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.directi
 /// }
 /// ```
 
-@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'account_id')  String accountId,  int amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction, @JsonKey(name: 'occurred_at')  DateTime occurredAt, @JsonKey(name: 'category_id')  String? categoryId,  String? merchant,  String? note,  TransactionSource source,  TransactionStatus status)  $default,) {final _that = this;
+@optionalTypeArgs TResult when<TResult extends Object?>(TResult Function( String id, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'account_id')  String accountId,  int amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction, @JsonKey(name: 'occurred_at')  DateTime occurredAt, @JsonKey(name: 'category_id')  String? categoryId,  String? merchant,  String? note,  TransactionSource source,  TransactionStatus status, @JsonKey(name: 'external_ref')  String? externalRef, @JsonKey(name: 'transfer_group_id')  String? transferGroupId, @JsonKey(name: 'card_last4')  String? cardLast4)  $default,) {final _that = this;
 switch (_that) {
 case _Transaction():
-return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.direction,_that.occurredAt,_that.categoryId,_that.merchant,_that.note,_that.source,_that.status);case _:
+return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.direction,_that.occurredAt,_that.categoryId,_that.merchant,_that.note,_that.source,_that.status,_that.externalRef,_that.transferGroupId,_that.cardLast4);case _:
   throw StateError('Unexpected subclass');
 
 }
@@ -210,10 +213,10 @@ return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.directi
 /// }
 /// ```
 
-@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'account_id')  String accountId,  int amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction, @JsonKey(name: 'occurred_at')  DateTime occurredAt, @JsonKey(name: 'category_id')  String? categoryId,  String? merchant,  String? note,  TransactionSource source,  TransactionStatus status)?  $default,) {final _that = this;
+@optionalTypeArgs TResult? whenOrNull<TResult extends Object?>(TResult? Function( String id, @JsonKey(name: 'user_id')  String userId, @JsonKey(name: 'account_id')  String accountId,  int amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson)  MovementDirection direction, @JsonKey(name: 'occurred_at')  DateTime occurredAt, @JsonKey(name: 'category_id')  String? categoryId,  String? merchant,  String? note,  TransactionSource source,  TransactionStatus status, @JsonKey(name: 'external_ref')  String? externalRef, @JsonKey(name: 'transfer_group_id')  String? transferGroupId, @JsonKey(name: 'card_last4')  String? cardLast4)?  $default,) {final _that = this;
 switch (_that) {
 case _Transaction() when $default != null:
-return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.direction,_that.occurredAt,_that.categoryId,_that.merchant,_that.note,_that.source,_that.status);case _:
+return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.direction,_that.occurredAt,_that.categoryId,_that.merchant,_that.note,_that.source,_that.status,_that.externalRef,_that.transferGroupId,_that.cardLast4);case _:
   return null;
 
 }
@@ -225,7 +228,7 @@ return $default(_that.id,_that.userId,_that.accountId,_that.amount,_that.directi
 @JsonSerializable()
 
 class _Transaction implements Transaction {
-  const _Transaction({required this.id, @JsonKey(name: 'user_id') required this.userId, @JsonKey(name: 'account_id') required this.accountId, required this.amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) required this.direction, @JsonKey(name: 'occurred_at') required this.occurredAt, @JsonKey(name: 'category_id') this.categoryId, this.merchant, this.note, this.source = TransactionSource.manual, this.status = TransactionStatus.confirmado});
+  const _Transaction({required this.id, @JsonKey(name: 'user_id') required this.userId, @JsonKey(name: 'account_id') required this.accountId, required this.amount, @JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) required this.direction, @JsonKey(name: 'occurred_at') required this.occurredAt, @JsonKey(name: 'category_id') this.categoryId, this.merchant, this.note, this.source = TransactionSource.manual, this.status = TransactionStatus.confirmado, @JsonKey(name: 'external_ref') this.externalRef, @JsonKey(name: 'transfer_group_id') this.transferGroupId, @JsonKey(name: 'card_last4') this.cardLast4});
   factory _Transaction.fromJson(Map<String, dynamic> json) => _$TransactionFromJson(json);
 
 @override final  String id;
@@ -239,6 +242,9 @@ class _Transaction implements Transaction {
 @override final  String? note;
 @override@JsonKey() final  TransactionSource source;
 @override@JsonKey() final  TransactionStatus status;
+@override@JsonKey(name: 'external_ref') final  String? externalRef;
+@override@JsonKey(name: 'transfer_group_id') final  String? transferGroupId;
+@override@JsonKey(name: 'card_last4') final  String? cardLast4;
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
@@ -253,18 +259,18 @@ Map<String, dynamic> toJson() {
 
 @override
 bool operator ==(Object other) {
-    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.merchant, merchant) || other.merchant == merchant)&&(identical(other.note, note) || other.note == note)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status));
+    return identical(this, other) || (other.runtimeType == runtimeType&&other is _Transaction&&(identical(other.id, id) || other.id == id)&&(identical(other.userId, userId) || other.userId == userId)&&(identical(other.accountId, accountId) || other.accountId == accountId)&&(identical(other.amount, amount) || other.amount == amount)&&(identical(other.direction, direction) || other.direction == direction)&&(identical(other.occurredAt, occurredAt) || other.occurredAt == occurredAt)&&(identical(other.categoryId, categoryId) || other.categoryId == categoryId)&&(identical(other.merchant, merchant) || other.merchant == merchant)&&(identical(other.note, note) || other.note == note)&&(identical(other.source, source) || other.source == source)&&(identical(other.status, status) || other.status == status)&&(identical(other.externalRef, externalRef) || other.externalRef == externalRef)&&(identical(other.transferGroupId, transferGroupId) || other.transferGroupId == transferGroupId)&&(identical(other.cardLast4, cardLast4) || other.cardLast4 == cardLast4));
 }
 
 @JsonKey(includeFromJson: false, includeToJson: false)
 @override
 int get hashCode {
-    return Object.hash(runtimeType,id,userId,accountId,amount,direction,occurredAt,categoryId,merchant,note,source,status);
+    return Object.hash(runtimeType,id,userId,accountId,amount,direction,occurredAt,categoryId,merchant,note,source,status,externalRef,transferGroupId,cardLast4);
 }
 
 @override
 String toString() {
-    return 'Transaction(id: $id, userId: $userId, accountId: $accountId, amount: $amount, direction: $direction, occurredAt: $occurredAt, categoryId: $categoryId, merchant: $merchant, note: $note, source: $source, status: $status)';
+    return 'Transaction(id: $id, userId: $userId, accountId: $accountId, amount: $amount, direction: $direction, occurredAt: $occurredAt, categoryId: $categoryId, merchant: $merchant, note: $note, source: $source, status: $status, externalRef: $externalRef, transferGroupId: $transferGroupId, cardLast4: $cardLast4)';
 }
 
 
@@ -275,7 +281,7 @@ abstract mixin class _$TransactionCopyWith<$Res> implements $TransactionCopyWith
   factory _$TransactionCopyWith(_Transaction value, $Res Function(_Transaction) _then) = __$TransactionCopyWithImpl;
 @override @useResult
 $Res call({
- String id,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'account_id') String accountId, int amount,@JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection direction,@JsonKey(name: 'occurred_at') DateTime occurredAt,@JsonKey(name: 'category_id') String? categoryId, String? merchant, String? note, TransactionSource source, TransactionStatus status
+ String id,@JsonKey(name: 'user_id') String userId,@JsonKey(name: 'account_id') String accountId, int amount,@JsonKey(name: 'direction', fromJson: movementDirectionFromJson, toJson: movementDirectionToJson) MovementDirection direction,@JsonKey(name: 'occurred_at') DateTime occurredAt,@JsonKey(name: 'category_id') String? categoryId, String? merchant, String? note, TransactionSource source, TransactionStatus status,@JsonKey(name: 'external_ref') String? externalRef,@JsonKey(name: 'transfer_group_id') String? transferGroupId,@JsonKey(name: 'card_last4') String? cardLast4
 });
 
 
@@ -292,7 +298,7 @@ class __$TransactionCopyWithImpl<$Res>
 
 /// Create a copy of Transaction
 /// with the given fields replaced by the non-null parameter values.
-@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? accountId = null,Object? amount = null,Object? direction = null,Object? occurredAt = null,Object? categoryId = freezed,Object? merchant = freezed,Object? note = freezed,Object? source = null,Object? status = null,}) {
+@override @pragma('vm:prefer-inline') $Res call({Object? id = null,Object? userId = null,Object? accountId = null,Object? amount = null,Object? direction = null,Object? occurredAt = null,Object? categoryId = freezed,Object? merchant = freezed,Object? note = freezed,Object? source = null,Object? status = null,Object? externalRef = freezed,Object? transferGroupId = freezed,Object? cardLast4 = freezed,}) {
   return _then(_Transaction(
 id: null == id ? _self.id : id // ignore: cast_nullable_to_non_nullable
 as String,userId: null == userId ? _self.userId : userId // ignore: cast_nullable_to_non_nullable
@@ -305,7 +311,10 @@ as String?,merchant: freezed == merchant ? _self.merchant : merchant // ignore: 
 as String?,note: freezed == note ? _self.note : note // ignore: cast_nullable_to_non_nullable
 as String?,source: null == source ? _self.source : source // ignore: cast_nullable_to_non_nullable
 as TransactionSource,status: null == status ? _self.status : status // ignore: cast_nullable_to_non_nullable
-as TransactionStatus,
+as TransactionStatus,externalRef: freezed == externalRef ? _self.externalRef : externalRef // ignore: cast_nullable_to_non_nullable
+as String?,transferGroupId: freezed == transferGroupId ? _self.transferGroupId : transferGroupId // ignore: cast_nullable_to_non_nullable
+as String?,cardLast4: freezed == cardLast4 ? _self.cardLast4 : cardLast4 // ignore: cast_nullable_to_non_nullable
+as String?,
   ));
 }
 

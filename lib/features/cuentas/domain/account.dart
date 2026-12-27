@@ -54,6 +54,7 @@ abstract class Account with _$Account {
     String? last4,
     @JsonKey(name: 'opening_balance') @Default(0) int openingBalance,
     @Default(false) bool archived,
+    @JsonKey(name: 'notification_package') String? notificationPackage,
   }) = _Account;
 
   factory fromJson(Map<String, dynamic> json) => _$AccountFromJson(json);

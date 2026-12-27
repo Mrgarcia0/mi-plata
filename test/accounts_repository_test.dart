@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_repository.dart';
 import 'package:mi_plata/features/cuentas/domain/account.dart';
+import 'package:mi_plata/features/deteccion/domain/parsed_movement.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -164,6 +166,69 @@ void main() {
                   .single
               as Map<String, dynamic>;
       expect(values, {'archived': true});
+    });
+  });
+
+  group('setNotificationPackage', () {
+    test('guarda el paquete de la app en la cuenta', () async {
+      when(() => gateway.updateById('accounts', 'a1', any()))
+          .thenAnswer((_) async {});
+
+      await repository.setNotificationPackage('a1', 'com.nequi');
+
+      final values =
+          verify(() => gateway.updateById('accounts', 'a1', captureAny()))
+                  .captured
+                  .single
+              as Map<String, dynamic>;
+      expect(values, {'notification_package': 'com.nequi'});
+    });
+
+    test('con null lo quita', () async {
+      when(() => gateway.updateById('accounts', 'a1', any()))
+          .thenAnswer((_) async {});
+
+      await repository.setNotificationPackage('a1', null);
+
+      final values =
+          verify(() => gateway.updateById('accounts', 'a1', captureAny()))
+                  .captured
+                  .single
+              as Map<String, dynamic>;
+      expect(values, {'notification_package': null});
+    });
+  });
+
+  group('findAccountForMovement', () {
+    test('encuentra la cuenta por el paquete de la notificación', () async {
+      when(
+        () => gateway.select(
+          'accounts',
+          onlyNotDeleted: true,
+          orderBy: 'created_at',
+          ascending: true,
+        ),
+      ).thenAnswer(
+        (_) async => [
+          accountRow(id: 'a1', notificationPackage: 'com.nequi'),
+          accountRow(id: 'a2', notificationPackage: 'com.nubank'),
+        ],
+      );
+
+      final account = await repository.findAccountForMovement(
+        ParsedMovement(
+          kind: MovementKind.compra,
+          direction: MovementDirection.gasto,
+          amount: 1000,
+          sourceApp: 'com.nubank',
+          sourceLabel: 'Nubank',
+          postedAt: DateTime(2026, 12, 22, 15),
+          confidence: 0.5,
+          notificationId: 'n-1',
+        ),
+      );
+
+      expect(account?.id, 'a2');
     });
   });
 }

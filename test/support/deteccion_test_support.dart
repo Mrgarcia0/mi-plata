@@ -1,6 +1,10 @@
+import 'package:mi_plata/features/cuentas/application/accounts_repository.dart';
 import 'package:mi_plata/features/deteccion/application/notification_capture_service.dart';
+import 'package:mi_plata/features/deteccion/application/profiles_repository.dart';
 import 'package:mi_plata/features/deteccion/domain/captured_notification.dart';
 import 'package:mi_plata/features/deteccion/domain/installed_app.dart';
+import 'package:mi_plata/features/movimientos/application/transactions_repository.dart';
+import 'package:mocktail/mocktail.dart';
 
 /// Servicio simulado de captura de notificaciones, en memoria.
 ///
@@ -52,3 +56,12 @@ class FakeNotificationCaptureService implements NotificationCaptureService {
   @override
   Future<void> clearCaptured() async => captured = [];
 }
+
+/// Doble de prueba del repositorio de cuentas. No toca la red.
+class MockAccountsRepository extends Mock implements AccountsRepository;
+
+/// Doble de prueba del repositorio de movimientos. No toca la red.
+class MockTransactionsRepository extends Mock implements TransactionsRepository;
+
+/// Doble de prueba del repositorio de perfiles. No toca la red.
+class MockProfilesRepository extends Mock implements ProfilesRepository;

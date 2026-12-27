@@ -2,6 +2,8 @@ import 'package:mi_plata/core/data/supabase_gateway.dart';
 import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/features/cuentas/domain/account.dart';
 import 'package:mi_plata/features/cuentas/domain/account_balance.dart';
+import 'package:mi_plata/features/cuentas/domain/account_matching.dart';
+import 'package:mi_plata/features/deteccion/domain/parsed_movement.dart';
 
 /// Acceso a las cuentas del usuario.
 ///
@@ -35,6 +37,14 @@ abstract interface class AccountsRepository {
   /// Archiva una cuenta: deja de aparecer al anotar, pero sus movimientos se
   /// conservan. No borra nada.
   Future<void> archiveAccount(String id);
+
+  /// Fija (o quita, con `null`) la app cuyas notificaciones alimentan esta
+  /// cuenta.
+  Future<void> setNotificationPackage(String accountId, String? packageName);
+
+  /// La cuenta que corresponde a un movimiento detectado, o `null` si ninguna
+  /// (queda "sin cuenta asignada").
+  Future<Account?> findAccountForMovement(ParsedMovement movement);
 }
 
 /// Implementación real sobre Supabase.
@@ -127,5 +137,25 @@ class SupabaseAccountsRepository implements AccountsRepository {
     } on Object catch (error) {
       throw describeDataError(error);
     }
+  }
+
+  @override
+  Future<void> setNotificationPackage(
+    String accountId,
+    String? packageName,
+  ) async {
+    try {
+      await _gateway.updateById(_table, accountId, {
+        'notification_package': packageName,
+      });
+    } on Object catch (error) {
+      throw describeDataError(error);
+    }
+  }
+
+  @override
+  Future<Account?> findAccountForMovement(ParsedMovement movement) async {
+    final accounts = await fetchAccounts();
+    return accountForMovement(accounts, movement);
   }
 }

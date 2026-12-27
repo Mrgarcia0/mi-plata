@@ -53,6 +53,9 @@ abstract class Transaction with _$Transaction {
     String? note,
     @Default(TransactionSource.manual) TransactionSource source,
     @Default(TransactionStatus.confirmado) TransactionStatus status,
+    @JsonKey(name: 'external_ref') String? externalRef,
+    @JsonKey(name: 'transfer_group_id') String? transferGroupId,
+    @JsonKey(name: 'card_last4') String? cardLast4,
   }) = _Transaction;
 
   factory fromJson(Map<String, dynamic> json) => _$TransactionFromJson(json);

@@ -15,6 +15,7 @@ _Account _$AccountFromJson(Map<String, dynamic> json) => _Account(
   last4: json['last4'] as String?,
   openingBalance: (json['opening_balance'] as num?)?.toInt() ?? 0,
   archived: json['archived'] as bool? ?? false,
+  notificationPackage: json['notification_package'] as String?,
 );
 
 Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
@@ -26,6 +27,7 @@ Map<String, dynamic> _$AccountToJson(_Account instance) => <String, dynamic>{
   'last4': instance.last4,
   'opening_balance': instance.openingBalance,
   'archived': instance.archived,
+  'notification_package': instance.notificationPackage,
 };
 
 const _$AccountKindEnumMap = {

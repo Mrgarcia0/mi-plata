@@ -4,6 +4,10 @@ import 'package:mi_plata/app/app.dart';
 import 'package:mi_plata/app/theme/theme_preferences.dart';
 import 'package:mi_plata/app/theme/theme_providers.dart';
 import 'package:mi_plata/core/config/supabase_bootstrap.dart';
+import 'package:mi_plata/features/deteccion/application/detection_lifecycle.dart';
+import 'package:mi_plata/features/deteccion/application/detection_providers.dart';
+import 'package:mi_plata/features/deteccion/application/pending_movements_store.dart';
+import 'package:mi_plata/features/deteccion/application/processed_notifications_store.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 Future<void> main() async {
@@ -17,8 +21,14 @@ Future<void> main() async {
         themePreferencesStorageProvider.overrideWithValue(
           SharedPreferencesThemeStorage(preferences),
         ),
+        processedNotificationsStoreProvider.overrideWithValue(
+          ProcessedNotificationsStore(preferences),
+        ),
+        pendingMovementsStoreProvider.overrideWithValue(
+          PendingMovementsStore(preferences),
+        ),
       ],
-      child: const MiPlataApp(),
+      child: const DetectionLifecycle(child: MiPlataApp()),
     ),
   );
 }

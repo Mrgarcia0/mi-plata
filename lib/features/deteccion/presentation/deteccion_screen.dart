@@ -9,7 +9,9 @@ import 'package:mi_plata/app/theme/app_shape.dart';
 import 'package:mi_plata/app/theme/app_tokens.dart';
 import 'package:mi_plata/core/widgets/error_retry_view.dart';
 import 'package:mi_plata/features/deteccion/application/deteccion_providers.dart';
+import 'package:mi_plata/features/deteccion/application/detection_providers.dart';
 import 'package:mi_plata/features/deteccion/domain/installed_app.dart';
+import 'package:mi_plata/features/deteccion/presentation/app_accounts_section.dart';
 
 /// Estado del permiso y elección de las apps que se leen.
 class DeteccionScreen extends ConsumerStatefulWidget {
@@ -143,10 +145,18 @@ class _DeteccionScreenState extends ConsumerState<DeteccionScreen>
           ),
           data: _buildAppList,
         ),
+        const SizedBox(height: AppSpacing.lg),
+        AppAccountsSection(onAssigned: _runDetection),
         const SizedBox(height: AppSpacing.md),
         _capturedCard(),
       ],
     );
+  }
+
+  /// Vuelve a correr el procesador (por ejemplo, después de asignar una cuenta
+  /// a una app).
+  void _runDetection() {
+    unawaited(ref.read(detectionRunnerProvider).run());
   }
 
   Widget _buildAppList(List<InstalledApp> apps) {

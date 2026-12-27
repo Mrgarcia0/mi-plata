@@ -33,10 +33,13 @@ import 'package:mi_plata/features/movimientos/presentation/anotar/widgets/shortc
 /// Arriba viven los atajos de "lo de siempre" y abajo el formulario para
 /// anotar otro movimiento. El mismo formulario sirve para editar uno existente.
 class AnotarScreen extends ConsumerStatefulWidget {
-  const new({this.transaction, super.key});
+  const new({this.transaction, this.confirmOnSave = false, super.key});
 
   /// Movimiento a editar. Si es `null`, se está anotando uno nuevo.
   final Transaction? transaction;
+
+  /// Si al guardar la edición el movimiento debe quedar confirmado.
+  final bool confirmOnSave;
 
   @override
   ConsumerState<AnotarScreen> createState() => _AnotarScreenState();
@@ -272,6 +275,7 @@ class _AnotarScreenState extends ConsumerState<AnotarScreen> {
     controller: _controller,
     note: _noteController.text.trim(),
     transaction: widget.transaction,
+    confirmOnSave: widget.confirmOnSave,
     onSaving: (value) => setState(() => _controller.saving = value),
   );
 }

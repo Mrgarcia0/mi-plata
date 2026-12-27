@@ -16,7 +16,9 @@ import 'package:mi_plata/features/inicio/presentation/inicio_screen.dart';
 import 'package:mi_plata/features/metas/presentation/metas_screen.dart';
 import 'package:mi_plata/features/mi_app/presentation/mi_app_screen.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
+import 'package:mi_plata/features/movimientos/presentation/anotar/anotar_args.dart';
 import 'package:mi_plata/features/movimientos/presentation/anotar_screen.dart';
+import 'package:mi_plata/features/movimientos/presentation/confirmar/confirmar_screen.dart';
 import 'package:mi_plata/features/movimientos/presentation/movimientos_screen.dart';
 
 /// Named routes of the app.
@@ -50,6 +52,10 @@ abstract final class AppRoutes {
 
   /// Registro rápido (recibe un movimiento en `extra` para editarlo).
   static const String anotar = '/anotar';
+
+  /// Confirmación de los movimientos detectados (recibe el id de inicio en
+  /// `extra`).
+  static const String confirmar = '/confirmar';
 
   /// Detección automática de gastos e ingresos (beta).
   static const String deteccion = '/deteccion';
@@ -164,10 +170,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: AppRoutes.anotar,
         builder: (context, state) {
-          final transaction = state.extra;
-          return AnotarScreen(
-            transaction: transaction is Transaction ? transaction : null,
-          );
+          final extra = state.extra;
+          if (extra is AnotarArgs) {
+            return AnotarScreen(
+              transaction: extra.transaction,
+              confirmOnSave: extra.confirmOnSave,
+            );
+          }
+          return AnotarScreen(transaction: extra is Transaction ? extra : null);
+        },
+      ),
+      GoRoute(
+        path: AppRoutes.confirmar,
+        builder: (context, state) {
+          final startId = state.extra;
+          return ConfirmarScreen(startId: startId is String ? startId : null);
         },
       ),
       GoRoute(

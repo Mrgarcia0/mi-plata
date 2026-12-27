@@ -12,7 +12,8 @@ import 'package:mi_plata/features/movimientos/presentation/anotar/anotar_control
 /// Guarda el movimiento del formulario de Anotar (nuevo o editado).
 ///
 /// Si [transaction] es `null` crea uno nuevo y, si corresponde, guarda el
-/// atajo o registra su uso. El estado de "guardando" se avisa con [onSaving].
+/// atajo o registra su uso. En edición, con [confirmOnSave] el movimiento
+/// queda confirmado. El estado de "guardando" se avisa con [onSaving].
 Future<void> saveAnotarTransaction({
   required BuildContext context,
   required WidgetRef ref,
@@ -20,6 +21,7 @@ Future<void> saveAnotarTransaction({
   required String note,
   required Transaction? transaction,
   required ValueChanged<bool> onSaving,
+  bool confirmOnSave = false,
 }) async {
   final accounts = ref.read(activeAccountsProvider);
   final accountId = controller.resolveAccountId(
@@ -77,13 +79,20 @@ Future<void> saveAnotarTransaction({
         merchant: transaction.merchant,
         note: note.isEmpty ? null : note,
       );
+      if (confirmOnSave) {
+        await transactions.confirmPending(
+          id: transaction.id,
+          categoryId: categoryId,
+          accountId: accountId,
+        );
+      }
     }
     if (!context.mounted) {
       return;
     }
     ScaffoldMessenger.of(context)
         .showSnackBar(const SnackBar(content: Text('Guardado')));
-    Navigator.of(context).pop();
+    Navigator.of(context).pop(true);
   } on Object catch (error) {
     if (!context.mounted) {
       return;

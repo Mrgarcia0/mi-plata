@@ -10,12 +10,14 @@ abstract interface class SupabaseGateway {
   /// SELECT de [source] (una tabla o una vista), ordenado.
   ///
   /// Con [onlyNotDeleted] agrega `deleted_at is null`, que es como se ocultan
-  /// las filas borradas de forma suave.
+  /// las filas borradas de forma suave. Con [equalTo] agrega una igualdad por
+  /// cada entrada (por ejemplo `{'status': 'pendiente'}`).
   Future<List<Map<String, dynamic>>> select(
     String source, {
     required String orderBy,
     bool ascending = false,
     bool onlyNotDeleted = false,
+    Map<String, Object> equalTo = const {},
     int? limit,
   });
 
@@ -65,11 +67,15 @@ class SupabaseClientGateway implements SupabaseGateway {
     required String orderBy,
     bool ascending = false,
     bool onlyNotDeleted = false,
+    Map<String, Object> equalTo = const {},
     int? limit,
   }) async {
     var filter = _client.from(source).select();
     if (onlyNotDeleted) {
       filter = filter.isFilter('deleted_at', null);
+    }
+    for (final entry in equalTo.entries) {
+      filter = filter.eq(entry.key, entry.value);
     }
     final ordered = filter.order(orderBy, ascending: ascending);
     return limit == null ? await ordered : await ordered.limit(limit);

@@ -11,9 +11,12 @@ import 'package:mi_plata/core/widgets/error_retry_view.dart';
 import 'package:mi_plata/features/categorias/application/categories_providers.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_providers.dart';
+import 'package:mi_plata/features/movimientos/domain/movement_group.dart';
+import 'package:mi_plata/features/movimientos/domain/pending_item.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction_groups.dart';
 import 'package:mi_plata/features/movimientos/presentation/transaction_tile.dart';
+import 'package:mi_plata/features/movimientos/presentation/transfer_detail_sheet.dart';
 
 /// Lista de movimientos agrupados por día.
 class MovimientosScreen extends ConsumerWidget {
@@ -43,20 +46,21 @@ class MovimientosScreen extends ConsumerWidget {
               ),
             );
           }
-          return _MovementsList(transactions: transactions);
+          return _MovementsView(transactions: transactions);
         },
       ),
     );
   }
 }
 
-class _MovementsList extends ConsumerWidget {
+class _MovementsView extends ConsumerWidget {
   const new({required this.transactions});
 
   final List<Transaction> transactions;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
     final accounts = ref.watch(accountsProvider).value ?? const [];
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final accountNames = {
@@ -65,7 +69,25 @@ class _MovementsList extends ConsumerWidget {
     final categoryNames = {
       for (final category in categories) category.id: category.name,
     };
-    final groups = groupTransactionsByDay(transactions, now: DateTime.now());
+    String accountNameOf(String id) => accountNames[id] ?? 'Sin cuenta';
+    String categoryNameOf(String? id) =>
+        id == null ? 'Sin categoría' : categoryNames[id] ?? 'Sin categoría';
+
+    final pendingAsync = ref.watch(pendingTransactionsProvider);
+    if (pendingAsync.hasError) {
+      debugPrint('No se pudieron cargar los pendientes: ${pendingAsync.error}');
+      return ErrorRetryView(
+        error: pendingAsync.error!,
+        onRetry: () => ref.invalidate(pendingTransactionsProvider),
+      );
+    }
+    final pending = pendingAsync.value ?? const <PendingItem>[];
+    final confirmed = transactions
+        .where(
+          (transaction) => transaction.status != TransactionStatus.pendiente,
+        )
+        .toList();
+    final days = groupTransactionsByDay(confirmed, now: DateTime.now());
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(
@@ -75,29 +97,24 @@ class _MovementsList extends ConsumerWidget {
         24,
       ),
       children: [
-        for (final group in groups) ...[
+        if (pending.isNotEmpty) ...[
           Padding(
             padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
             child: Text(
-              group.label,
-              style: Theme.of(context).textTheme.titleSmall,
+              'Por confirmar (${pending.length})',
+              style: theme.textTheme.titleSmall,
             ),
           ),
           Card(
             child: Column(
               children: [
-                for (var i = 0; i < group.transactions.length; i++) ...[
+                for (var i = 0; i < pending.length; i++) ...[
                   if (i > 0)
                     const Divider(height: 1, indent: 16, endIndent: 16),
-                  _DismissibleRow(
-                    transaction: group.transactions[i],
-                    accountName:
-                        accountNames[group.transactions[i].accountId] ??
-                        'Sin cuenta',
-                    categoryName: group.transactions[i].categoryId == null
-                        ? 'Sin categoría'
-                        : categoryNames[group.transactions[i].categoryId] ??
-                              'Sin categoría',
+                  _PendingRow(
+                    item: pending[i],
+                    accountNameOf: accountNameOf,
+                    categoryNameOf: categoryNameOf,
                   ),
                 ],
               ],
@@ -105,7 +122,132 @@ class _MovementsList extends ConsumerWidget {
           ),
           const SizedBox(height: 8),
         ],
+        for (final day in days)
+          _DaySection(
+            day: day,
+            accountNameOf: accountNameOf,
+            categoryNameOf: categoryNameOf,
+          ),
       ],
+    );
+  }
+}
+
+/// Un día con sus filas (movimientos sueltos y transferencias).
+class _DaySection extends StatelessWidget {
+  const new({
+    required this.day,
+    required this.accountNameOf,
+    required this.categoryNameOf,
+  });
+
+  final DayGroup day;
+  final String Function(String accountId) accountNameOf;
+  final String Function(String? categoryId) categoryNameOf;
+
+  @override
+  Widget build(BuildContext context) {
+    final groups = groupByTransfer(day.transactions);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(4, 8, 4, 8),
+          child: Text(day.label, style: Theme.of(context).textTheme.titleSmall),
+        ),
+        Card(
+          child: Column(
+            children: [
+              for (var i = 0; i < groups.length; i++) ...[
+                if (i > 0) const Divider(height: 1, indent: 16, endIndent: 16),
+                _DayRow(
+                  group: groups[i],
+                  accountNameOf: accountNameOf,
+                  categoryNameOf: categoryNameOf,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+      ],
+    );
+  }
+}
+
+/// Fila de un movimiento por confirmar, con su etiqueta.
+class _PendingRow extends StatelessWidget {
+  const new({
+    required this.item,
+    required this.accountNameOf,
+    required this.categoryNameOf,
+  });
+
+  final PendingItem item;
+  final String Function(String accountId) accountNameOf;
+  final String Function(String? categoryId) categoryNameOf;
+
+  @override
+  Widget build(BuildContext context) {
+    void openConfirmar() => unawaited(
+      context.push(
+        AppRoutes.confirmar,
+        extra: item.transferGroupId ?? item.movement.id,
+      ),
+    );
+    if (item.isTransfer) {
+      return TransferTile(
+        fromName: accountNameOf(item.source.accountId),
+        toName: accountNameOf(item.destination.accountId),
+        amount: item.movement.amount,
+        label: 'Por confirmar',
+        onTap: openConfirmar,
+      );
+    }
+    final transaction = item.movement;
+    return TransactionTile(
+      transaction: transaction,
+      accountName: accountNameOf(transaction.accountId),
+      categoryName: categoryNameOf(transaction.categoryId),
+      label: 'Por confirmar',
+      onTap: openConfirmar,
+    );
+  }
+}
+
+/// Fila ya confirmada de un día: un movimiento suelto o una transferencia.
+class _DayRow extends StatelessWidget {
+  const new({
+    required this.group,
+    required this.accountNameOf,
+    required this.categoryNameOf,
+  });
+
+  final MovementGroup group;
+  final String Function(String accountId) accountNameOf;
+  final String Function(String? categoryId) categoryNameOf;
+
+  @override
+  Widget build(BuildContext context) {
+    if (group.isTransfer) {
+      return TransferTile(
+        fromName: accountNameOf(group.source.accountId),
+        toName: accountNameOf(group.destination.accountId),
+        amount: group.movement.amount,
+        onTap: () => unawaited(
+          showTransferDetailSheet(
+            context,
+            group: group,
+            accountNameOf: accountNameOf,
+          ),
+        ),
+      );
+    }
+    final transaction = group.movement;
+    return _DismissibleRow(
+      transaction: transaction,
+      accountName: accountNameOf(transaction.accountId),
+      categoryName: categoryNameOf(transaction.categoryId),
     );
   }
 }

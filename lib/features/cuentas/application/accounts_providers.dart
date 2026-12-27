@@ -66,6 +66,15 @@ class AccountsController extends AsyncNotifier<List<Account>> {
     _refresh();
   }
 
+  /// Fija (o quita, con `null`) la app cuyas notificaciones alimentan la
+  /// cuenta [id].
+  Future<void> setNotificationPackage(String id, String? packageName) async {
+    await ref
+        .read(accountsRepositoryProvider)
+        .setNotificationPackage(id, packageName);
+    _refresh();
+  }
+
   void _refresh() {
     ref
       ..invalidateSelf()

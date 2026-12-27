@@ -12,6 +12,10 @@ abstract interface class TransactionsRepository {
   /// [limit] permite traer solo los últimos movimientos.
   Future<List<Transaction>> fetchTransactions({int? limit});
 
+  /// Los movimientos pendientes de confirmar (`status = 'pendiente'`, sin
+  /// borrar), del más nuevo al más viejo.
+  Future<List<Transaction>> fetchPendingTransactions();
+
   /// Guarda un movimiento anotado a mano.
   Future<Transaction> createTransaction({
     required String accountId,
@@ -95,6 +99,23 @@ class SupabaseTransactionsRepository implements TransactionsRepository {
         onlyNotDeleted: true,
         orderBy: 'occurred_at',
         limit: limit,
+      );
+      return rows.map(Transaction.fromJson).toList();
+    } on Object catch (error) {
+      throw describeDataError(error);
+    }
+  }
+
+  @override
+  Future<List<Transaction>> fetchPendingTransactions() async {
+    try {
+      // Consulta propia y directa: no depende de la lista completa ni de otra
+      // consulta que filtre solo los confirmados.
+      final rows = await _gateway.select(
+        _table,
+        onlyNotDeleted: true,
+        equalTo: {'status': TransactionStatus.pendiente.name},
+        orderBy: 'occurred_at',
       );
       return rows.map(Transaction.fromJson).toList();
     } on Object catch (error) {

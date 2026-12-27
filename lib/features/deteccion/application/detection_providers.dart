@@ -9,6 +9,7 @@ import 'package:mi_plata/features/deteccion/application/detection_processor.dart
 import 'package:mi_plata/features/deteccion/application/pending_movements_store.dart';
 import 'package:mi_plata/features/deteccion/application/processed_notifications_store.dart';
 import 'package:mi_plata/features/deteccion/application/profiles_repository.dart';
+import 'package:mi_plata/features/deteccion/domain/parsed_movement.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_providers.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -38,6 +39,29 @@ final profilesRepositoryProvider = Provider<ProfilesRepository>(
   ),
 );
 
+/// Los movimientos que están esperando a que se les asigne una cuenta.
+class PendingMovementsController extends Notifier<List<ParsedMovement>> {
+  @override
+  List<ParsedMovement> build() =>
+      ref.watch(pendingMovementsStoreProvider).read();
+}
+
+/// Los movimientos que esperan cuenta (los de apps sin cuenta asignada).
+final pendingMovementsProvider =
+    NotifierProvider<PendingMovementsController, List<ParsedMovement>>(
+      PendingMovementsController.new,
+    );
+
+/// Cuántos movimientos esperan cuenta, por app (su `sourceApp`).
+final waitingByAppProvider = Provider<Map<String, int>>((ref) {
+  final waiting = ref.watch(pendingMovementsProvider);
+  final counts = <String, int>{};
+  for (final movement in waiting) {
+    counts[movement.sourceApp] = (counts[movement.sourceApp] ?? 0) + 1;
+  }
+  return counts;
+});
+
 /// El procesador de detección, con sus dependencias ya armadas.
 final detectionProcessorProvider = Provider<DetectionProcessor>(
   (ref) => DetectionProcessor(
@@ -60,21 +84,58 @@ class DetectionRunner {
   bool _running = false;
 
   /// Hace una pasada si hay sesión y no hay otra en curso.
-  Future<void> run() async {
+  ///
+  /// Devuelve el resumen de lo que hizo, o `null` si no corrió nada (no hay
+  /// sesión o ya había una pasada en curso).
+  Future<DetectionSummary?> run() async {
     if (_running || !_ref.read(sessionProvider).isSignedIn) {
-      return;
+      return null;
     }
     _running = true;
     try {
-      await _ref.read(detectionProcessorProvider).run();
+      final summary = await _ref.read(detectionProcessorProvider).run();
+      // El procesador pudo dejar movimientos esperando cuenta (o resolverlos),
+      // y los detectados quedan pendientes de confirmar: hay que refrescar las
+      // listas y los saldos para que lo detectado aparezca en pantalla.
+      _ref
+        ..invalidate(pendingMovementsProvider)
+        ..invalidate(pendingTransactionsProvider)
+        ..invalidate(transactionsProvider)
+        ..invalidate(accountBalancesProvider);
+      return summary;
     } on Object {
       // Un fallo (por ejemplo de red) no puede tumbar la app: se reintenta en
       // la próxima pasada.
+      return null;
     } finally {
       _running = false;
     }
   }
 }
+
+/// Cuántos movimientos nuevos detectó la última pasada, para poder avisar.
+///
+/// El ciclo de vida lo escribe al volver al primer plano y la pantalla que
+/// muestra el aviso lo limpia después de mostrarlo.
+class NewDetectionsController extends Notifier<int> {
+  @override
+  int build() => 0;
+
+  /// Deja listo el aviso con lo que se acaba de detectar.
+  void report(int created) {
+    if (created <= 0) {
+      return;
+    }
+    state = created;
+  }
+
+  /// Marca el aviso como visto.
+  void clear() => state = 0;
+}
+
+/// Cuántos movimientos nuevos hay por avisar (0 si no hay nada que avisar).
+final newDetectionsCountProvider =
+    NotifierProvider<NewDetectionsController, int>(NewDetectionsController.new);
 
 /// El runner de detección. Al crearse, dispara una pasada al iniciar sesión.
 final detectionRunnerProvider = Provider<DetectionRunner>((ref) {

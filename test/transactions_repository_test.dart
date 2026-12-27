@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/core/errors/data_exception.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_repository.dart';
+import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -81,6 +82,102 @@ void main() {
         expect(repository.fetchTransactions, throwsA(isA<DataException>()));
       },
     );
+  });
+
+  group('fetchPendingTransactions', () {
+    test('pide solo status pendiente y los no borrados', () async {
+      when(
+        () => gateway.select(
+          'transactions',
+          onlyNotDeleted: true,
+          equalTo: {'status': 'pendiente'},
+          orderBy: 'occurred_at',
+        ),
+      ).thenAnswer(
+        (_) async => [transactionRow(id: 't1', status: 'pendiente')],
+      );
+
+      final transactions = await repository.fetchPendingTransactions();
+
+      expect(transactions.single.id, 't1');
+      expect(transactions.single.status, TransactionStatus.pendiente);
+      verify(
+        () => gateway.select(
+          'transactions',
+          onlyNotDeleted: true,
+          equalTo: {'status': 'pendiente'},
+          orderBy: 'occurred_at',
+        ),
+      ).called(1);
+    });
+
+    test(
+      'traduce un error de Supabase a un DataException en español',
+      () async {
+        when(
+          () => gateway.select(
+            'transactions',
+            onlyNotDeleted: true,
+            equalTo: {'status': 'pendiente'},
+            orderBy: 'occurred_at',
+          ),
+        ).thenThrow(const PostgrestException(message: 'boom'));
+
+        expect(
+          repository.fetchPendingTransactions,
+          throwsA(isA<DataException>()),
+        );
+      },
+    );
+  });
+
+  group('Transaction.fromJson', () {
+    // Fila real de un movimiento detectado desde una notificación: la mayoría
+    // de los campos opcionales vienen en null. Las transferencias traen
+    // `transfer_group_id` y las sueltas no.
+    Map<String, dynamic> detectedRow({String? transferGroupId}) => {
+      'id': 'tx-1',
+      'user_id': 'u-1',
+      'account_id': 'acc-1',
+      'amount': 50,
+      'direction': 'ingreso',
+      'occurred_at': '2026-12-22T15:00:00.000Z',
+      'category_id': null,
+      'merchant': null,
+      'note': null,
+      'source': 'notificacion',
+      'status': 'pendiente',
+      'transfer_group_id': transferGroupId,
+      'external_ref': 'ref-1',
+      'card_last4': null,
+      'deleted_at': null,
+    };
+
+    test('convierte una fila pendiente detectada con transfer_group_id', () {
+      final transaction = Transaction.fromJson(
+        detectedRow(transferGroupId: 'grp-1'),
+      );
+
+      expect(transaction.status, TransactionStatus.pendiente);
+      expect(transaction.source, TransactionSource.notificacion);
+      expect(transaction.direction, MovementDirection.ingreso);
+      expect(transaction.amount, 50);
+      expect(transaction.transferGroupId, 'grp-1');
+      expect(transaction.externalRef, 'ref-1');
+      expect(transaction.categoryId, isNull);
+      expect(transaction.merchant, isNull);
+      expect(transaction.note, isNull);
+      expect(transaction.cardLast4, isNull);
+    });
+
+    test('convierte una fila pendiente detectada sin transfer_group_id', () {
+      final transaction = Transaction.fromJson(detectedRow());
+
+      expect(transaction.status, TransactionStatus.pendiente);
+      expect(transaction.source, TransactionSource.notificacion);
+      expect(transaction.direction, MovementDirection.ingreso);
+      expect(transaction.transferGroupId, isNull);
+    });
   });
 
   group('createTransaction', () {

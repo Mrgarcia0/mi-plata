@@ -38,6 +38,9 @@ void main() {
   setUp(() {
     repository = MockTransactionsRepository();
     accountsRepository = MockAccountsRepository();
+    // Por defecto no hay pendientes; cada prueba ajusta lo que necesita.
+    when(() => repository.fetchPendingTransactions())
+        .thenAnswer((_) async => []);
   });
 
   ProviderContainer buildContainer() {
@@ -52,43 +55,45 @@ void main() {
   }
 
   group('pendingTransactionsProvider', () {
+    test('trae las pendientes agrupadas por transferencia', () async {
+      when(() => repository.fetchPendingTransactions()).thenAnswer(
+        (_) async => [
+          tx(id: 'loose-viejo', occurredAt: DateTime(2026, 12, 22, 15)),
+          tx(id: 'loose-nuevo', occurredAt: DateTime(2026, 12, 22, 16)),
+          tx(
+            id: 'transfer-gasto',
+            transferGroupId: 'g1',
+            occurredAt: DateTime(2026, 12, 22, 17),
+          ),
+          tx(
+            id: 'transfer-ingreso',
+            transferGroupId: 'g1',
+            direction: MovementDirection.ingreso,
+            occurredAt: DateTime(2026, 12, 22, 17, 1),
+          ),
+        ],
+      );
+      final container = buildContainer();
+
+      final pending = await container.read(pendingTransactionsProvider.future);
+
+      expect(pending, hasLength(3));
+      expect(pending.first.isTransfer, isTrue);
+      expect(pending.first.transferGroupId, 'g1');
+      expect(pending.first.transactions, hasLength(2));
+      expect(pending.first.movement.id, 'transfer-gasto');
+      expect(pending[1].movement.id, 'loose-nuevo');
+      expect(pending[2].movement.id, 'loose-viejo');
+    });
+
     test(
-      'trae las pendientes agrupadas por transferencia y sin descartados',
+      'consulta los pendientes directamente, sin la lista completa',
       () async {
-        when(() => repository.fetchTransactions()).thenAnswer(
-          (_) async => [
-            tx(id: 'loose-viejo', occurredAt: DateTime(2026, 12, 22, 15)),
-            tx(id: 'loose-nuevo', occurredAt: DateTime(2026, 12, 22, 16)),
-            tx(
-              id: 'transfer-gasto',
-              transferGroupId: 'g1',
-              occurredAt: DateTime(2026, 12, 22, 17),
-            ),
-            tx(
-              id: 'transfer-ingreso',
-              transferGroupId: 'g1',
-              direction: MovementDirection.ingreso,
-              occurredAt: DateTime(2026, 12, 22, 17, 1),
-            ),
-            tx(
-              id: 'descartado',
-              status: TransactionStatus.descartado,
-              occurredAt: DateTime(2026, 12, 22, 18),
-            ),
-          ],
-        );
         final container = buildContainer();
-        await container.read(transactionsProvider.future);
+        await container.read(pendingTransactionsProvider.future);
 
-        final pending = container.read(pendingTransactionsProvider);
-
-        expect(pending, hasLength(3));
-        expect(pending.first.isTransfer, isTrue);
-        expect(pending.first.transferGroupId, 'g1');
-        expect(pending.first.transactions, hasLength(2));
-        expect(pending.first.movement.id, 'transfer-gasto');
-        expect(pending[1].movement.id, 'loose-nuevo');
-        expect(pending[2].movement.id, 'loose-viejo');
+        verify(() => repository.fetchPendingTransactions()).called(1);
+        verifyNever(() => repository.fetchTransactions());
       },
     );
   });

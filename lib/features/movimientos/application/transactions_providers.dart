@@ -3,6 +3,7 @@ import 'package:mi_plata/core/data/supabase_gateway.dart';
 import 'package:mi_plata/core/domain/movement_direction.dart';
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_repository.dart';
+import 'package:mi_plata/features/movimientos/domain/category_suggestion.dart';
 import 'package:mi_plata/features/movimientos/domain/pending_item.dart';
 import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -134,7 +135,8 @@ class TransactionsController extends AsyncNotifier<List<Transaction>> {
   void _refresh() {
     ref
       ..invalidateSelf()
-      ..invalidate(accountBalancesProvider);
+      ..invalidate(accountBalancesProvider)
+      ..invalidate(pendingTransactionsProvider);
   }
 }
 
@@ -164,15 +166,35 @@ final lastUsedAccountIdProvider = Provider<String?>((ref) {
   return transactions.isEmpty ? null : transactions.first.accountId;
 });
 
+/// Mantiene los movimientos pendientes de confirmar.
+///
+/// Hace su propia consulta (`status = 'pendiente'`, sin borrar) para no
+/// depender de la lista completa de movimientos.
+class PendingTransactionsController extends AsyncNotifier<List<PendingItem>> {
+  @override
+  Future<List<PendingItem>> build() async {
+    final transactions = await ref
+        .watch(transactionsRepositoryProvider)
+        .fetchPendingTransactions();
+    return groupPending(transactions);
+  }
+}
+
 /// Los movimientos pendientes de confirmar, de la más reciente a la más vieja.
 ///
 /// Las dos patas de una misma transferencia entre cuentas propias quedan juntas
 /// en un solo [PendingItem].
-final pendingTransactionsProvider = Provider<List<PendingItem>>((ref) {
-  final transactions =
-      ref.watch(transactionsProvider).value ?? const <Transaction>[];
-  final pending = transactions
-      .where((transaction) => transaction.status == TransactionStatus.pendiente)
-      .toList();
-  return groupPending(pending);
-});
+final pendingTransactionsProvider =
+    AsyncNotifierProvider<PendingTransactionsController, List<PendingItem>>(
+      PendingTransactionsController.new,
+    );
+
+/// La categoría sugerida para un comercio, o `null` si no hay ninguna.
+///
+/// Sale del último movimiento confirmado con ese comercio.
+final Provider<String?> Function(String) categorySuggestionProvider =
+    Provider.family<String?, String>((ref, merchant) {
+      final transactions =
+          ref.watch(transactionsProvider).value ?? const <Transaction>[];
+      return suggestedCategoryIdFor(transactions, merchant);
+    }).call;

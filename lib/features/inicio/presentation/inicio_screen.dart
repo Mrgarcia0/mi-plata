@@ -14,6 +14,8 @@ import 'package:mi_plata/features/categorias/application/categories_providers.da
 import 'package:mi_plata/features/cuentas/application/accounts_providers.dart';
 import 'package:mi_plata/features/inicio/domain/daily_budget.dart';
 import 'package:mi_plata/features/movimientos/application/transactions_providers.dart';
+import 'package:mi_plata/features/movimientos/domain/movement_group.dart';
+import 'package:mi_plata/features/movimientos/domain/transaction.dart';
 import 'package:mi_plata/features/movimientos/presentation/transaction_tile.dart';
 
 /// Pestaña de resumen: cuánto te queda y los movimientos de hoy.
@@ -104,6 +106,15 @@ class _Home extends ConsumerWidget {
     final tokens = context.tokens;
     final total = ref.watch(totalBalanceProvider);
     final today = ref.watch(todayTransactionsProvider);
+    final pendingAsync = ref.watch(pendingTransactionsProvider);
+    if (pendingAsync.hasError) {
+      debugPrint('No se pudieron cargar los pendientes: ${pendingAsync.error}');
+      return ErrorRetryView(
+        error: pendingAsync.error!,
+        onRetry: () => ref.invalidate(pendingTransactionsProvider),
+      );
+    }
+    final pending = pendingAsync.value ?? const [];
     final accounts = ref.watch(accountsProvider).value ?? const [];
     final categories = ref.watch(categoriesProvider).value ?? const [];
     final accountNames = {
@@ -112,6 +123,7 @@ class _Home extends ConsumerWidget {
     final categoryNames = {
       for (final category in categories) category.id: category.name,
     };
+    final todayGroups = groupByTransfer(today);
     final now = DateTime.now();
     final perDay = dailyBudget(total, now: now);
 
@@ -144,10 +156,17 @@ class _Home extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 24),
+        if (pending.isNotEmpty) ...[
+          _PendingCard(
+            count: pending.length,
+            onTap: () => context.push(AppRoutes.confirmar),
+          ),
+          const SizedBox(height: 24),
+        ],
         Text('Hoy', style: theme.textTheme.titleMedium),
         const SizedBox(height: 12),
         Card(
-          child: today.isEmpty
+          child: todayGroups.isEmpty
               ? Padding(
                   padding: const EdgeInsets.all(16),
                   child: Text(
@@ -159,25 +178,124 @@ class _Home extends ConsumerWidget {
                 )
               : Column(
                   children: [
-                    for (var i = 0; i < today.length; i++) ...[
+                    for (var i = 0; i < todayGroups.length; i++) ...[
                       if (i > 0)
                         const Divider(height: 1, indent: 16, endIndent: 16),
-                      TransactionTile(
-                        transaction: today[i],
-                        accountName:
-                            accountNames[today[i].accountId] ?? 'Sin cuenta',
-                        categoryName: today[i].categoryId == null
-                            ? 'Sin categoría'
-                            : categoryNames[today[i].categoryId] ??
-                                  'Sin categoría',
-                        onTap: () =>
-                            context.push(AppRoutes.anotar, extra: today[i]),
+                      _todayRow(
+                        context,
+                        todayGroups[i],
+                        accountNames,
+                        categoryNames,
                       ),
                     ],
                   ],
                 ),
         ),
       ],
+    );
+  }
+
+  /// La fila de un movimiento (o transferencia) de "Hoy".
+  Widget _todayRow(
+    BuildContext context,
+    MovementGroup group,
+    Map<String, String> accountNames,
+    Map<String, String> categoryNames,
+  ) {
+    if (group.isTransfer) {
+      return TransferTile(
+        fromName: accountNames[group.source.accountId] ?? 'Sin cuenta',
+        toName: accountNames[group.destination.accountId] ?? 'Sin cuenta',
+        amount: group.movement.amount,
+        onTap: () =>
+            context.push(AppRoutes.confirmar, extra: group.transferGroupId),
+      );
+    }
+    final transaction = group.movement;
+    return TransactionTile(
+      transaction: transaction,
+      accountName: accountNames[transaction.accountId] ?? 'Sin cuenta',
+      categoryName: transaction.categoryId == null
+          ? 'Sin categoría'
+          : categoryNames[transaction.categoryId] ?? 'Sin categoría',
+      onTap: () => context.push(
+        transaction.status == TransactionStatus.pendiente
+            ? AppRoutes.confirmar
+            : AppRoutes.anotar,
+        extra: transaction.status == TransactionStatus.pendiente
+            ? transaction.id
+            : transaction,
+      ),
+    );
+  }
+}
+
+/// Tarjeta de Inicio que avisa cuántos movimientos están por confirmar.
+class _PendingCard extends StatelessWidget {
+  const new({required this.count, required this.onTap});
+
+  /// Cuántos movimientos hay por confirmar.
+  final int count;
+
+  /// Qué hacer al tocar la tarjeta.
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tokens = context.tokens;
+    final radius = BorderRadius.circular(AppRadius.card);
+    final noun = count == 1 ? 'movimiento' : 'movimientos';
+    return Material(
+      color: tokens.accentTint,
+      borderRadius: radius,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: radius,
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpacing.md),
+          child: Row(
+            children: [
+              Container(
+                height: 40,
+                width: 40,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: tokens.accent,
+                ),
+                child: Icon(
+                  Icons.notifications_active_outlined,
+                  size: 22,
+                  color: tokens.onAccent,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$count $noun por confirmar',
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        color: tokens.accentOnSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Detectados de tus notificaciones',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: tokens.colors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Icon(Icons.chevron_right, color: tokens.accentOnSurface),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

@@ -37,7 +37,16 @@ class _DetectionLifecycleState extends ConsumerState<DetectionLifecycle>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      unawaited(ref.read(detectionRunnerProvider).run());
+      unawaited(_runAndNotify());
+    }
+  }
+
+  /// Hace una pasada al volver al primer plano y avisa si hubo movimientos
+  /// nuevos.
+  Future<void> _runAndNotify() async {
+    final summary = await ref.read(detectionRunnerProvider).run();
+    if (summary != null && summary.created > 0) {
+      ref.read(newDetectionsCountProvider.notifier).report(summary.created);
     }
   }
 

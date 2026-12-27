@@ -283,9 +283,7 @@ void main() {
     await pumpAnotar(
       tester,
       accounts: [_account()],
-      categories: [
-        _category(name: 'Sueldo', kind: MovementDirection.ingreso),
-      ],
+      categories: [_category(name: 'Sueldo', kind: MovementDirection.ingreso)],
     );
 
     await tester.tap(find.text('Ingreso'));
